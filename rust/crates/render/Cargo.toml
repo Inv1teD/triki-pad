@@ -1,0 +1,16 @@
+[package]
+name = "triki-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+egui-wgpu.workspace = true
+egui.workspace = true
+glam.workspace = true
+bytemuck = { version = "1", features = ["derive"] }
+tiny-skia = "0.12"
+
+[dev-dependencies]
+pollster = "0.4"
+image = { workspace = true }

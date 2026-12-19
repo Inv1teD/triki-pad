@@ -1,0 +1,28 @@
+[package]
+name = "triki-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+triki-core.workspace = true
+rfd = "0.18.0"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+hidapi = { version = "2.6.7", default-features = false, features = ["macos-shared-device"] }
+libc = "0.2"
+objc2 = "0.6.5"
+objc2-app-kit = "0.3.2"
+objc2-application-services = "0.3.2"
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-foundation = "0.3.2"
+
+[target.'cfg(windows)'.dependencies]
+serde_json.workspace = true
+hidapi = { version = "2.6.7", default-features = false, features = ["windows-native"] }
+windows = { version = "0.62", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_System_Threading",
+  "Win32_System_Com", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+  "Win32_System_Shutdown", "Win32_Security",
+] }

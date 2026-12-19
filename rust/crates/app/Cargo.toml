@@ -1,0 +1,29 @@
+[package]
+name = "triki-pad"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "triki-pad"
+path = "src/main.rs"
+
+[dependencies]
+triki-core.workspace = true
+triki-platform.workspace = true
+triki-window.workspace = true
+serde_json.workspace = true
+crossbeam-channel.workspace = true
+btleplug = "0.13"
+tokio = { version = "1", features = ["rt", "time", "macros"] }
+futures = "0.3"
+tray-icon = "0.28"
+winit = "0.30"
+tiny-skia = "0.12"
+uuid = "1.29.3"
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "time", "macros", "test-util"] }

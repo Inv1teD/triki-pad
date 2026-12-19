@@ -1,0 +1,25 @@
+[package]
+name = "triki-window"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+triki-core.workspace = true
+triki-platform.workspace = true
+triki-render.workspace = true
+eframe.workspace = true
+egui.workspace = true
+egui_extras.workspace = true
+serde_json.workspace = true
+crossbeam-channel.workspace = true
+
+image = { workspace = true, features = ["ico"] }
+glam.workspace = true
+memmap2 = "0.9"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+winit = "0.30"

@@ -1,0 +1,270 @@
+{"text":"— нічого —","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"— нічого —","apps":null,"result":["none"],"preset":true}
+{"text":"Запустити програму…","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"Запустити програму…","apps":null,"result":["none"],"preset":true}
+{"text":"F13","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f13"]],"preset":true}
+{"text":"F13","apps":null,"result":["keys",["f13"]],"preset":true}
+{"text":"F14","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f14"]],"preset":true}
+{"text":"F14","apps":null,"result":["keys",["f14"]],"preset":true}
+{"text":"F15","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f15"]],"preset":true}
+{"text":"F15","apps":null,"result":["keys",["f15"]],"preset":true}
+{"text":"F16","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f16"]],"preset":true}
+{"text":"F16","apps":null,"result":["keys",["f16"]],"preset":true}
+{"text":"F17","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f17"]],"preset":true}
+{"text":"F17","apps":null,"result":["keys",["f17"]],"preset":true}
+{"text":"F18","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f18"]],"preset":true}
+{"text":"F18","apps":null,"result":["keys",["f18"]],"preset":true}
+{"text":"F19","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f19"]],"preset":true}
+{"text":"F19","apps":null,"result":["keys",["f19"]],"preset":true}
+{"text":"F20","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f20"]],"preset":true}
+{"text":"F20","apps":null,"result":["keys",["f20"]],"preset":true}
+{"text":"F21","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f21"]],"preset":true}
+{"text":"F21","apps":null,"result":["keys",["f21"]],"preset":true}
+{"text":"F22","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f22"]],"preset":true}
+{"text":"F22","apps":null,"result":["keys",["f22"]],"preset":true}
+{"text":"F23","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f23"]],"preset":true}
+{"text":"F23","apps":null,"result":["keys",["f23"]],"preset":true}
+{"text":"F24","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f24"]],"preset":true}
+{"text":"F24","apps":null,"result":["keys",["f24"]],"preset":true}
+{"text":"Гучність +","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["volume_up"]],"preset":true}
+{"text":"Гучність +","apps":null,"result":["keys",["volume_up"]],"preset":true}
+{"text":"Гучність −","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["volume_down"]],"preset":true}
+{"text":"Гучність −","apps":null,"result":["keys",["volume_down"]],"preset":true}
+{"text":"Вимкнути / увімкнути звук","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["volume_mute"]],"preset":true}
+{"text":"Вимкнути / увімкнути звук","apps":null,"result":["keys",["volume_mute"]],"preset":true}
+{"text":"Пауза / відтворення","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["media_play"]],"preset":true}
+{"text":"Пауза / відтворення","apps":null,"result":["keys",["media_play"]],"preset":true}
+{"text":"Наступний трек","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["media_next"]],"preset":true}
+{"text":"Наступний трек","apps":null,"result":["keys",["media_next"]],"preset":true}
+{"text":"Попередній трек","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["media_prev"]],"preset":true}
+{"text":"Попередній трек","apps":null,"result":["keys",["media_prev"]],"preset":true}
+{"text":"Прокрутка вгору","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","wheel_up"],"preset":true}
+{"text":"Прокрутка вгору","apps":null,"result":["special","wheel_up"],"preset":true}
+{"text":"Прокрутка вниз","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","wheel_down"],"preset":true}
+{"text":"Прокрутка вниз","apps":null,"result":["special","wheel_down"],"preset":true}
+{"text":"Знімок екрана","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["win","shift","s"]],"preset":true}
+{"text":"Знімок екрана","apps":null,"result":["keys",["win","shift","s"]],"preset":true}
+{"text":"Показати робочий стіл","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["win","d"]],"preset":true}
+{"text":"Показати робочий стіл","apps":null,"result":["keys",["win","d"]],"preset":true}
+{"text":"Диспетчер завдань","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","shift","esc"]],"preset":true}
+{"text":"Диспетчер завдань","apps":null,"result":["keys",["ctrl","shift","esc"]],"preset":true}
+{"text":"Попереднє вікно (Alt+Tab)","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["alt","tab"]],"preset":true}
+{"text":"Попереднє вікно (Alt+Tab)","apps":null,"result":["keys",["alt","tab"]],"preset":true}
+{"text":"Заблокувати комп'ютер","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","lock"],"preset":true}
+{"text":"Заблокувати комп'ютер","apps":null,"result":["special","lock"],"preset":true}
+{"text":"Підсвітка клавіатури +","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["light",10],"preset":true}
+{"text":"Підсвітка клавіатури +","apps":null,"result":["light",10],"preset":true}
+{"text":"Підсвітка клавіатури −","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["light",-10],"preset":true}
+{"text":"Підсвітка клавіатури −","apps":null,"result":["light",-10],"preset":true}
+{"text":"Лівий клік мишею","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_left"],"preset":true}
+{"text":"Лівий клік мишею","apps":null,"result":["button","mouse_left"],"preset":true}
+{"text":"Правий клік мишею","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_right"],"preset":true}
+{"text":"Правий клік мишею","apps":null,"result":["button","mouse_right"],"preset":true}
+{"text":"Середній клік мишею","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_middle"],"preset":true}
+{"text":"Середній клік мишею","apps":null,"result":["button","mouse_middle"],"preset":true}
+{"text":"Наступний профіль","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"Наступний профіль","apps":null,"result":["none"],"preset":true}
+{"text":"Мишка: увімкнути / вимкнути","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"Мишка: увімкнути / вимкнути","apps":null,"result":["none"],"preset":true}
+{"text":"F1","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f1"]],"preset":true}
+{"text":"F1","apps":null,"result":["keys",["f1"]],"preset":true}
+{"text":"F2","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f2"]],"preset":true}
+{"text":"F2","apps":null,"result":["keys",["f2"]],"preset":true}
+{"text":"F3","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f3"]],"preset":true}
+{"text":"F3","apps":null,"result":["keys",["f3"]],"preset":true}
+{"text":"F4","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f4"]],"preset":true}
+{"text":"F4","apps":null,"result":["keys",["f4"]],"preset":true}
+{"text":"F5","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f5"]],"preset":true}
+{"text":"F5","apps":null,"result":["keys",["f5"]],"preset":true}
+{"text":"F6","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f6"]],"preset":true}
+{"text":"F6","apps":null,"result":["keys",["f6"]],"preset":true}
+{"text":"F7","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f7"]],"preset":true}
+{"text":"F7","apps":null,"result":["keys",["f7"]],"preset":true}
+{"text":"F8","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f8"]],"preset":true}
+{"text":"F8","apps":null,"result":["keys",["f8"]],"preset":true}
+{"text":"F9","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f9"]],"preset":true}
+{"text":"F9","apps":null,"result":["keys",["f9"]],"preset":true}
+{"text":"F10","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f10"]],"preset":true}
+{"text":"F10","apps":null,"result":["keys",["f10"]],"preset":true}
+{"text":"F11","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f11"]],"preset":true}
+{"text":"F11","apps":null,"result":["keys",["f11"]],"preset":true}
+{"text":"F12","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f12"]],"preset":true}
+{"text":"F12","apps":null,"result":["keys",["f12"]],"preset":true}
+{"text":"","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":false}
+{"text":"","apps":null,"result":["none"],"preset":false}
+{"text":"   ","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":false}
+{"text":"   ","apps":null,"result":["none"],"preset":false}
+{"text":"F13","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f13"]],"preset":true}
+{"text":"F13","apps":null,"result":["keys",["f13"]],"preset":true}
+{"text":"f13","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f13"]],"preset":false}
+{"text":"f13","apps":null,"result":["keys",["f13"]],"preset":false}
+{"text":"F24","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f24"]],"preset":true}
+{"text":"F24","apps":null,"result":["keys",["f24"]],"preset":true}
+{"text":"f25","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «f25»"],"preset":false}
+{"text":"f25","apps":null,"result":["err","Не знаю клавіші «f25»"],"preset":false}
+{"text":"CTRL+SHIFT+M","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","shift","m"]],"preset":false}
+{"text":"CTRL+SHIFT+M","apps":null,"result":["keys",["ctrl","shift","m"]],"preset":false}
+{"text":" ctrl + m ","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","m"]],"preset":false}
+{"text":" ctrl + m ","apps":null,"result":["keys",["ctrl","m"]],"preset":false}
+{"text":"ctrl+ь","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «ь»"],"preset":false}
+{"text":"ctrl+ь","apps":null,"result":["err","Не знаю клавіші «ь»"],"preset":false}
+{"text":"ctrl++","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"ctrl++","apps":null,"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"+","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"+","apps":null,"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"a+b+c","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["a","b","c"]],"preset":false}
+{"text":"a+b+c","apps":null,"result":["keys",["a","b","c"]],"preset":false}
+{"text":"ctrl+f24","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","f24"]],"preset":false}
+{"text":"ctrl+f24","apps":null,"result":["keys",["ctrl","f24"]],"preset":false}
+{"text":"lock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","lock"],"preset":false}
+{"text":"lock","apps":null,"result":["special","lock"],"preset":false}
+{"text":"LOCK","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","lock"],"preset":false}
+{"text":"LOCK","apps":null,"result":["special","lock"],"preset":false}
+{"text":" Lock ","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","lock"],"preset":false}
+{"text":" Lock ","apps":null,"result":["special","lock"],"preset":false}
+{"text":"light_up","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["light",10],"preset":false}
+{"text":"light_up","apps":null,"result":["light",10],"preset":false}
+{"text":"light_down","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["light",-10],"preset":false}
+{"text":"light_down","apps":null,"result":["light",-10],"preset":false}
+{"text":"mouse_left","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_left"],"preset":false}
+{"text":"mouse_left","apps":null,"result":["button","mouse_left"],"preset":false}
+{"text":"mouse_right","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_right"],"preset":false}
+{"text":"mouse_right","apps":null,"result":["button","mouse_right"],"preset":false}
+{"text":"mouse_middle","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["button","mouse_middle"],"preset":false}
+{"text":"mouse_middle","apps":null,"result":["button","mouse_middle"],"preset":false}
+{"text":"wheel_up","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","wheel_up"],"preset":false}
+{"text":"wheel_up","apps":null,"result":["special","wheel_up"],"preset":false}
+{"text":"wheel_down","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["special","wheel_down"],"preset":false}
+{"text":"wheel_down","apps":null,"result":["special","wheel_down"],"preset":false}
+{"text":"volume_up","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["volume_up"]],"preset":false}
+{"text":"volume_up","apps":null,"result":["keys",["volume_up"]],"preset":false}
+{"text":"ctrl+lock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «lock»"],"preset":false}
+{"text":"ctrl+lock","apps":null,"result":["err","Не знаю клавіші «lock»"],"preset":false}
+{"text":"Запустити: Deadlock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","steam://rungameid/1422450"],"preset":false}
+{"text":"Запустити: Deadlock","apps":null,"result":["err","Не знаю програми «Deadlock», вибери її ще раз"],"preset":false}
+{"text":"Запустити: Empty","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю програми «Empty», вибери її ще раз"],"preset":false}
+{"text":"Запустити: Empty","apps":null,"result":["err","Не знаю програми «Empty», вибери її ще раз"],"preset":false}
+{"text":"Запустити: Чужа гра","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю програми «Чужа гра», вибери її ще раз"],"preset":false}
+{"text":"Запустити: Чужа гра","apps":null,"result":["err","Не знаю програми «Чужа гра», вибери її ще раз"],"preset":false}
+{"text":"Запустити:  Deadlock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю програми « Deadlock», вибери її ще раз"],"preset":false}
+{"text":"Запустити:  Deadlock","apps":null,"result":["err","Не знаю програми « Deadlock», вибери її ще раз"],"preset":false}
+{"text":"Запустити: ","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «запустити:»"],"preset":false}
+{"text":"Запустити: ","apps":null,"result":["err","Не знаю клавіші «запустити:»"],"preset":false}
+{"text":"Запустити:","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «запустити:»"],"preset":false}
+{"text":"Запустити:","apps":null,"result":["err","Не знаю клавіші «запустити:»"],"preset":false}
+{"text":"  Запустити: Notepad  ","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","C:\\Windows\\notepad.exe"],"preset":false}
+{"text":"  Запустити: Notepad  ","apps":null,"result":["err","Не знаю програми «Notepad», вибери її ще раз"],"preset":false}
+{"text":"https://Example.com/A","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","https://Example.com/A"],"preset":false}
+{"text":"https://Example.com/A","apps":null,"result":["run","https://Example.com/A"],"preset":false}
+{"text":"HTTP://x","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","HTTP://x"],"preset":false}
+{"text":"HTTP://x","apps":null,"result":["run","HTTP://x"],"preset":false}
+{"text":"\"C:\\My Games\\Game.exe\"","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","C:\\My Games\\Game.exe"],"preset":false}
+{"text":"\"C:\\My Games\\Game.exe\"","apps":null,"result":["run","C:\\My Games\\Game.exe"],"preset":false}
+{"text":"C:\\x.exe","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","C:\\x.exe"],"preset":false}
+{"text":"C:\\x.exe","apps":null,"result":["run","C:\\x.exe"],"preset":false}
+{"text":"c:/x","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «c:/x»"],"preset":false}
+{"text":"c:/x","apps":null,"result":["err","Не знаю клавіші «c:/x»"],"preset":false}
+{"text":"steam://run/1","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","steam://run/1"],"preset":false}
+{"text":"steam://run/1","apps":null,"result":["run","steam://run/1"],"preset":false}
+{"text":"a1b://x","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","a1b://x"],"preset":false}
+{"text":"a1b://x","apps":null,"result":["run","a1b://x"],"preset":false}
+{"text":"1abc://x","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «1abc://x»"],"preset":false}
+{"text":"1abc://x","apps":null,"result":["err","Не знаю клавіші «1abc://x»"],"preset":false}
+{"text":"-x://y","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «-x://y»"],"preset":false}
+{"text":"-x://y","apps":null,"result":["err","Не знаю клавіші «-x://y»"],"preset":false}
+{"text":"a://x","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «a://x»"],"preset":false}
+{"text":"a://x","apps":null,"result":["err","Не знаю клавіші «a://x»"],"preset":false}
+{"text":"ab://","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","ab://"],"preset":false}
+{"text":"ab://","apps":null,"result":["run","ab://"],"preset":false}
+{"text":"ab.c-d_e://f","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","ab.c-d_e://f"],"preset":false}
+{"text":"ab.c-d_e://f","apps":null,"result":["run","ab.c-d_e://f"],"preset":false}
+{"text":"\"https://x\"","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["run","https://x"],"preset":false}
+{"text":"\"https://x\"","apps":null,"result":["run","https://x"],"preset":false}
+{"text":"\"\"https://x\"","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «\"\"https://x\"»"],"preset":false}
+{"text":"\"\"https://x\"","apps":null,"result":["err","Не знаю клавіші «\"\"https://x\"»"],"preset":false}
+{"text":"ctrl+\"a\"","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «\"a\"»"],"preset":false}
+{"text":"ctrl+\"a\"","apps":null,"result":["err","Не знаю клавіші «\"a\"»"],"preset":false}
+{"text":"enter","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["enter"]],"preset":false}
+{"text":"enter","apps":null,"result":["keys",["enter"]],"preset":false}
+{"text":"ESC","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["esc"]],"preset":false}
+{"text":"ESC","apps":null,"result":["keys",["esc"]],"preset":false}
+{"text":"f1","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["f1"]],"preset":false}
+{"text":"f1","apps":null,"result":["keys",["f1"]],"preset":false}
+{"text":"ctrl+alt+delete","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","alt","delete"]],"preset":false}
+{"text":"ctrl+alt+delete","apps":null,"result":["keys",["ctrl","alt","delete"]],"preset":false}
+{"text":"win+d","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["win","d"]],"preset":false}
+{"text":"win+d","apps":null,"result":["keys",["win","d"]],"preset":false}
+{"text":"ctrl+shift+esc","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","shift","esc"]],"preset":false}
+{"text":"ctrl+shift+esc","apps":null,"result":["keys",["ctrl","shift","esc"]],"preset":false}
+{"text":";","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",[";"]],"preset":false}
+{"text":";","apps":null,"result":["keys",[";"]],"preset":false}
+{"text":"=","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["="]],"preset":false}
+{"text":"=","apps":null,"result":["keys",["="]],"preset":false}
+{"text":",","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",[","]],"preset":false}
+{"text":",","apps":null,"result":["keys",[","]],"preset":false}
+{"text":"-","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["-"]],"preset":false}
+{"text":"-","apps":null,"result":["keys",["-"]],"preset":false}
+{"text":".","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["."]],"preset":false}
+{"text":".","apps":null,"result":["keys",["."]],"preset":false}
+{"text":"ctrl+,","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl",","]],"preset":false}
+{"text":"ctrl+,","apps":null,"result":["keys",["ctrl",","]],"preset":false}
+{"text":"ctrl+/","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","/"]],"preset":false}
+{"text":"ctrl+/","apps":null,"result":["keys",["ctrl","/"]],"preset":false}
+{"text":"`","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["`"]],"preset":false}
+{"text":"`","apps":null,"result":["keys",["`"]],"preset":false}
+{"text":"[","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["["]],"preset":false}
+{"text":"[","apps":null,"result":["keys",["["]],"preset":false}
+{"text":"\\","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["\\"]],"preset":false}
+{"text":"\\","apps":null,"result":["keys",["\\"]],"preset":false}
+{"text":"]","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["]"]],"preset":false}
+{"text":"]","apps":null,"result":["keys",["]"]],"preset":false}
+{"text":"'","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["'"]],"preset":false}
+{"text":"'","apps":null,"result":["keys",["'"]],"preset":false}
+{"text":"ctrl+[","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","["]],"preset":false}
+{"text":"ctrl+[","apps":null,"result":["keys",["ctrl","["]],"preset":false}
+{"text":"media_play","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["media_play"]],"preset":false}
+{"text":"media_play","apps":null,"result":["keys",["media_play"]],"preset":false}
+{"text":"media_stop","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["media_stop"]],"preset":false}
+{"text":"media_stop","apps":null,"result":["keys",["media_stop"]],"preset":false}
+{"text":"volume_mute","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["volume_mute"]],"preset":false}
+{"text":"volume_mute","apps":null,"result":["keys",["volume_mute"]],"preset":false}
+{"text":"printscreen","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["printscreen"]],"preset":false}
+{"text":"printscreen","apps":null,"result":["keys",["printscreen"]],"preset":false}
+{"text":"pause","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["pause"]],"preset":false}
+{"text":"pause","apps":null,"result":["keys",["pause"]],"preset":false}
+{"text":"scrolllock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["scrolllock"]],"preset":false}
+{"text":"scrolllock","apps":null,"result":["keys",["scrolllock"]],"preset":false}
+{"text":"capslock","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["capslock"]],"preset":false}
+{"text":"capslock","apps":null,"result":["keys",["capslock"]],"preset":false}
+{"text":"rctrl+rshift+ralt","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["rctrl","rshift","ralt"]],"preset":false}
+{"text":"rctrl+rshift+ralt","apps":null,"result":["keys",["rctrl","rshift","ralt"]],"preset":false}
+{"text":"space","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["space"]],"preset":false}
+{"text":"space","apps":null,"result":["keys",["space"]],"preset":false}
+{"text":"Space","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["space"]],"preset":false}
+{"text":"Space","apps":null,"result":["keys",["space"]],"preset":false}
+{"text":"TAB","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["tab"]],"preset":false}
+{"text":"TAB","apps":null,"result":["keys",["tab"]],"preset":false}
+{"text":"0","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["0"]],"preset":false}
+{"text":"0","apps":null,"result":["keys",["0"]],"preset":false}
+{"text":"9","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["9"]],"preset":false}
+{"text":"9","apps":null,"result":["keys",["9"]],"preset":false}
+{"text":"z","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["z"]],"preset":false}
+{"text":"z","apps":null,"result":["keys",["z"]],"preset":false}
+{"text":"я","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «я»"],"preset":false}
+{"text":"я","apps":null,"result":["err","Не знаю клавіші «я»"],"preset":false}
+{"text":"ctrl+ctrl","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["keys",["ctrl","ctrl"]],"preset":false}
+{"text":"ctrl+ctrl","apps":null,"result":["keys",["ctrl","ctrl"]],"preset":false}
+{"text":"shift+","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"shift+","apps":null,"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"+shift","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"+shift","apps":null,"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"ctrl +","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"ctrl +","apps":null,"result":["err","Не знаю клавіші «»"],"preset":false}
+{"text":"mouse","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «mouse»"],"preset":false}
+{"text":"mouse","apps":null,"result":["err","Не знаю клавіші «mouse»"],"preset":false}
+{"text":"—","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["err","Не знаю клавіші «—»"],"preset":false}
+{"text":"—","apps":null,"result":["err","Не знаю клавіші «—»"],"preset":false}
+{"text":"— нічого —","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"— нічого —","apps":null,"result":["none"],"preset":true}
+{"text":"Запустити програму…","apps":{"Deadlock":"steam://rungameid/1422450","Empty":"","Notepad":"C:\\Windows\\notepad.exe"},"result":["none"],"preset":true}
+{"text":"Запустити програму…","apps":null,"result":["none"],"preset":true}
