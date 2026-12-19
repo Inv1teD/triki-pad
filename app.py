@@ -69,6 +69,10 @@ class App:
         self.recognizer = Recognizer()
         self.sender = sender or Sender(on_error=lambda text: self.inbox.put(("note", text)))
         self.pointer = pointer or Pointer()
+        # Для налаштування порогів: TRIKI_RECORD=шлях пише кожен кадр датчика й розпізнані жести у файл.
+        record = os.environ.get("TRIKI_RECORD")
+        self._record = open(record, "a", encoding="utf-8", buffering=1) if record else None
+        self._frames = 0
         self._apply()
         self.window = make_window and make_window(lambda message: self.inbox.put(("window", message)))
         self.tray = make_tray and make_tray(lambda: self.inbox.put(("show", None)),
@@ -89,6 +93,11 @@ class App:
             events = [e for e in events if e[0] not in BUTTON] + self.pointer.update(frame, self.recognizer.rate)
         if self.window:
             self.window.frame(frame, self.recognizer.angle)
+        if self._record:
+            self._frames += 1
+            self._record.write(" ".join([f"{self._frames}", *(f"{v:.1f}" for v in frame.gyro),
+                                         *(f"{v:.3f}" for v in frame.accel), str(int(frame.button)),
+                                         *(f"{n}:{p}" for n, p in events)]) + "\n")
         for name, phase in events:
             if mouse and name in TAKEN:  # це вже зробила мишка
                 self._tell({"type": "gesture", "name": name, "phase": phase, "sent": True})
@@ -114,7 +123,7 @@ class App:
         self.link.start()
         while self.handle(*self.inbox.get()):
             pass
-        for part in (self.tray, self.window, self.link, self.sender, self.pointer):
+        for part in (self.tray, self.window, self.link, self.sender, self.pointer, self._record):
             if part:
                 part.close()
 

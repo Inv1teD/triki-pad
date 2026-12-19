@@ -162,6 +162,18 @@ class TapTest(unittest.TestCase):
             s.play(DT, accel=(0.05 * i, 0.2, 1 + 0.03 * i), gyro=(80, 20, 0))
         self.assertEqual(s.play(1).names(), [])
 
+    def test_soft_tap_and_side_tap(self):
+        s = Sim("tap").play(DT, accel=(0.12, 0.05, 1.17)).play(0.5)  # легкий стук згори
+        self.assertEqual(s.names(), ["tap"])
+        s = Sim("tap").play(DT, gyro=(150, -40, 30), accel=(0.03, 0, 1.02)).play(DT, gyro=(-60, 10, 0)).play(0.5)  # збоку
+        self.assertEqual(s.names(), ["tap"])
+
+    def test_desk_vibration_is_not_a_tap(self):
+        s = Sim("tap")
+        for i in range(100):  # хтось друкує поруч
+            s.play(DT, accel=(0.02 * (i % 3 - 1), 0, 1 + 0.04 * (i % 2)), gyro=(3 * (i % 2), 0, 0))
+        self.assertEqual(s.play(0.5).names(), [])
+
     def test_rate_follows_turning(self):
         s = Sim().play(0.2, gz=-90)
         self.assertAlmostEqual(s.r.rate, 90)

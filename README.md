@@ -214,6 +214,9 @@ stdin/stdout, so nothing listens on the network.
 .venv\Scripts\python -m unittest
 ```
 
+To tune gesture thresholds on a real cap, start it with `TRIKI_RECORD` set to a file path: every
+sensor frame and every recognised gesture is appended to that file.
+
 Tested on Windows 11 with Python 3.12 and real caps: connecting, clicks, holds, turns with and
 without the button, volume, flips, shakes and disconnect/connect. Key presses and launching
 programs were tested with simulated gestures, switching profiles with recorded double clicks, and

@@ -82,11 +82,13 @@ class Recognizer:
     JOLT_WINDOW = 1.0    # ...за стільки секунд = струснув
     SHAKE_PAUSE = 0.5    # с спокою, після яких можна струснути ще раз
     # Тап: стукнули по корпусу, не натискаючи кнопку. Прискорення різко стрибає на кадр-два, а до того кришечка лежала.
-    TAP = 0.4            # g: такий стрибок між сусідніми кадрами
-    CALM = 0.12          # g: менший стрибок уже спокій
-    CALM_GYRO = 60.0     # °/с: і крутиться не швидше за це
-    TAP_QUIET = 0.25     # с спокою перед першим тапом
-    TAP_LEN = 0.1        # с: довший ривок уже рух, а не тап
+    TAP = 0.18           # g: такий стрибок між сусідніми кадрами...
+    TAP_GYRO = 90.0      # °/с: ...або такий раптовий поштовх обертання (стук збоку)
+    CALM = 0.08          # g: менший стрибок уже спокій
+    CALM_GYRO = 45.0     # °/с: і крутиться не швидше за це
+    BACK = 0.15          # g: настільки близько до попереднього положення = повернулася на місце
+    TAP_QUIET = 0.2      # с спокою перед першим тапом
+    TAP_LEN = 0.15       # с: довший ривок уже рух, а не тап
     TAP_GAP = 0.4        # с: скільки чекати другого тапу
     TAP_BUTTON = 0.3     # с: стільки до й після натискання кнопки стрибки не тапи, бо їх дає сама кнопка
 
@@ -239,7 +241,7 @@ class Recognizer:
         calm = jerk < self.CALM and math.hypot(*f.gyro) < self.CALM_GYRO
         if self._spike_at is not None:
             # Стрибок триває, доки кришечка не завмре так само, як лежала до нього: після тапу вона на місці.
-            back = math.dist(f.accel, self._base) < 1.5 * self.CALM and math.hypot(*f.gyro) < self.CALM_GYRO
+            back = math.dist(f.accel, self._base) < self.BACK and math.hypot(*f.gyro) < self.CALM_GYRO
             self._spike_calm = self._spike_calm + 1 if back else 0
             length = self._t - self._spike_at - self._spike_calm * DT
             if length > self.TAP_LEN:  # не стукнули, а рухають чи перевертають
@@ -254,7 +256,7 @@ class Recognizer:
             self._taps += 1
             self._tap_at = self._t
             self._restless = 0.0
-        elif jerk > self.TAP and self._quiet >= (self.TAP_QUIET if not self._taps else 2 * DT):
+        elif (jerk > self.TAP or math.hypot(*f.gyro) > self.TAP_GYRO) and self._quiet >= (self.TAP_QUIET if not self._taps else 2 * DT):
             self._spike_at, self._spike_calm, self._base = self._t, 0, last
             return
         elif calm:
