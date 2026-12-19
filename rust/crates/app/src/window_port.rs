@@ -54,7 +54,7 @@ impl Window {
         self.state.lock().map(|s| s.open.is_some()).unwrap_or(false)
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, unix))]
     fn pending(&self) -> usize {
         self.state
             .lock()

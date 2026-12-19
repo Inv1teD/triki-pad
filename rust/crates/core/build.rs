@@ -13,10 +13,20 @@ fn main() {
     let mut out = String::from("&[\n");
     for path in entries {
         println!("cargo:rerun-if-changed={}", path.display());
-        let code = path.file_stem().and_then(|s| s.to_str()).unwrap_or_default();
+        let code = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or_default();
         let full = fs::canonicalize(&path).unwrap_or(path.clone());
-        out += &format!("    ({code:?}, include_str!({:?})),\n", full.display().to_string());
+        out += &format!(
+            "    ({code:?}, include_str!({:?})),\n",
+            full.display().to_string()
+        );
     }
     out += "]\n";
-    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("langs.rs"), out).unwrap();
+    fs::write(
+        Path::new(&env::var("OUT_DIR").unwrap()).join("langs.rs"),
+        out,
+    )
+    .unwrap();
 }

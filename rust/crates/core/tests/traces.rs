@@ -23,6 +23,11 @@ fn same(a: f64, b: f64) -> bool {
     a.to_bits() == b.to_bits()
 }
 
+// sin/cos дає системна бібліотека, і на Windows вона округлює останні біти інакше, ніж macOS, де записано траси.
+fn close(a: f64, b: f64) -> bool {
+    same(a, b) || (a - b).abs() <= 1e-12 * a.abs().max(b.abs()).max(1.0)
+}
+
 fn floats<const N: usize>(v: &Value) -> [f64; N] {
     let a = v.as_array().expect("array");
     std::array::from_fn(|i| f(&a[i]))
@@ -312,7 +317,7 @@ fn pointer_matches_python() {
                 ] {
                     let w: [f64; 2] = floats(w);
                     assert!(
-                        same(got[0], w[0]) && same(got[1], w[1]),
+                        close(got[0], w[0]) && close(got[1], w[1]),
                         "{ctx} {label} {got:?} != {w:?}"
                     );
                 }

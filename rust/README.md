@@ -52,8 +52,9 @@ and make the Rust code follow.
 
 **Windows 11 (x64, MSVC):** the release exe connects to a real cap over Bluetooth, reads the existing
 settings, draws the window and the 3D cap, starts from the Startup folder, and gestures press keys
-(F13, volume). 120 of 121 tests pass: `pointer_matches_python` differs from the Python trace in the
-15th digit, because Windows rounds `sin`/`cos` differently from macOS; behaviour is the same.
+(F13, volume). All tests pass; clippy with `-D warnings` and rustfmt are clean. The traces are
+recorded on macOS, and Windows rounds `sin`/`cos` slightly differently, so mouse-mode numbers are
+compared to the last few bits; everything else matches exactly.
 
 **macOS (Apple Silicon):** all tests pass; clippy with `-D warnings` and rustfmt are clean. The
 release `.app` (9 MB) starts, keeps one copy, opens and closes its window; idle: background ~0% CPU
