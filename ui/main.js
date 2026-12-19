@@ -265,6 +265,7 @@ function alignStep(step) {
   const main = aligner.querySelector('.main');
   main.textContent = step === 1 ? t('a1_go') : t('a2_wait');
   main.disabled = step !== 1;
+  if (main.disabled) main.blur();                                        // без рамки фокусу на неактивній кнопці
   aligner.querySelector('.meter i').style.width = '0%';
 }
 

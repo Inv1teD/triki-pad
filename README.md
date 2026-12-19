@@ -1,98 +1,205 @@
-# Triki Pad
+<p align="center">
+  <img src="docs/banner.svg" alt="Triki Pad: twist, tap, flip and shake a bottle cap to control Windows" width="100%">
+</p>
 
-Кришечка Żabka Triki як пульт для Windows: жест → клавіша, гучність, музика, запуск програм.
+<p align="center">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4dff8f?style=flat-square&labelColor=16181c"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-c4c8cd?style=flat-square&labelColor=16181c">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-c4c8cd?style=flat-square&labelColor=16181c">
+  <img alt="100% vibe-coded" src="https://img.shields.io/badge/100%25-vibe--coded-4dff8f?style=flat-square&labelColor=16181c">
+</p>
 
-Щось не працює або незрозуміло? Відповіді у `FAQ.md`.
+<p align="center">
+  <b>English</b> · <a href="README.uk.md">Українською</a>
+</p>
 
-## Запуск
+---
 
-1. Встанови Python 3.11 або новіший з https://www.python.org/downloads/
-2. Розпакуй цю теку в постійне місце й двічі клікни `start.bat`. Перший запуск довший: він завантажує потрібні бібліотеки.
-3. Закрий Żappka на телефоні й натисни кнопку на кришечці. Вікно покаже «Підключено» та ім'я кришечки.
+**Triki Pad** turns the little Bluetooth **Triki** bottle cap into a remote for your Windows PC.
+Click it, twist it, flip it over or give it a shake, and it presses a key, changes the volume,
+skips a track or opens a program or game.
 
-## Мікрофон у Discord
+It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 
-1. У Triki Pad для «Клік» стоїть F13 (так за замовчуванням).
-2. Discord → Налаштування → Гарячі клавіші → додай дію «Увімк./вимк. мікрофон» (Toggle Mute).
-3. Почни запис клавіші й натисни кнопку на кришечці: Discord побачить F13.
+<p align="center">
+  <img src="docs/window.png" alt="Triki Pad window: a live 3D cap in the middle, gesture slots around it" width="100%">
+</p>
 
-Якщо гра запущена від адміністратора, Discord і Triki Pad теж запускай від адміністратора.
+## Contents
 
-## Оновлення зі старої версії
+- [Features](#features)
+- [Gestures](#gestures)
+- [Getting started](#getting-started)
+- [Using it](#using-it)
+- [Troubleshooting](#troubleshooting)
+- [Languages](#languages)
+- [How it works](#how-it-works)
+- [Development](#development)
+- [A note on how this was made](#a-note-on-how-this-was-made)
+- [License](#license)
 
-Закрий програму («Вийти» в меню іконки біля годинника), розпакуй новий архів поверх старої теки й запусти `start.bat`. Він сам довантажить нові бібліотеки, а налаштування збережуться.
+## Features
 
-## Вікно
+- **12 gestures, one slot each.** Single, double and triple click, hold, turning left and right
+  (with or without the button pressed), flipping upside down and back, and shaking.
+- **Anything can go in a slot.** Ready-made actions (volume, media keys, screenshot, lock, and
+  more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
+  menu, a file, a Steam game or a link.
+- **Push to talk.** "While the button is held" keeps a key down for as long as you press the cap.
+- **A live 3D cap.** The model in the window turns, tilts, flips and clicks along with the real
+  one, and the ring around it shows where the next turn step will fire.
+- **Lives in the tray.** Closing the window frees its memory; only the small part that listens
+  to the cap stays running. The tray icon fills up with the battery level.
+- **Ukrainian and English**, and adding another language is adding one file.
 
-- У центрі жива 3D-кришечка: крутиться, нахиляється, перегортається й натискається разом зі справжньою. Від натискання й струшування по вікну йде хвиля, від перегортання вона ледь помітна.
-- Кільце навколо кришечки показує поворот: світло тягнеться за верхом літери Т, а біла мітка попереду стоїть там, де спрацює наступний крок. Поки не крутиш, видно обидві мітки: праворуч і ліворуч.
-- Далі слоти жестів. Клікни слот, щоб вибрати дію, програму чи гру, записати комбінацію клавіш або вставити посилання.
-- Коли жест спрацював, його слот спалахує. Білий спалах замість зеленого: дію не виконано, бо «Керування» вимкнено або слот порожній.
-- Модель догори дном: натисни «Перегорнути». Нахиляється не в той бік: натисни «Вирівняти» й виконай два кроки за картинками: поклади кришечку літерою Т догори, ніжкою до себе, потім підніми ближчий край і поклади назад. Смужка показує, чи досить нахилу. Програма запам'ятовує це для кожної кришечки окремо.
-- Закрите вікно не займає пам'яті: це окремий процес, який зникає повністю. У фоні лишається тільки частина, що слухає кришечку.
+## Gestures
 
-## Запуск програм та ігор
+| Gesture | What you do | Default |
+|---|---|---|
+| Click / double / triple | Press the cap once, twice or three times | Click sends **F13** |
+| Hold | Press and keep it down for half a second | |
+| While the button is held | The key stays down while you press (push to talk) | |
+| Turn left / right | Rotate the cap on the table | |
+| Turn left / right with button | Hold the button and rotate | **Volume down / up** |
+| Flipped upside down / back | Turn the cap over, then back | |
+| Shake | At least four sharp shakes within a second | |
 
-1. Клікни слот потрібного жесту.
-2. Почни писати назву (Discord, Deadlock, браузер) і натисни Enter. У списку все з меню «Пуск»: програми, застосунки зі Store та ігри Steam, які мають там ярлик.
-3. Немає у списку: «Вибрати файл» або встав посилання, наприклад `steam://rungameid/1422450` чи `https://youtube.com`.
+The turn **step** (how many degrees make one step) is adjustable from 5° to 90° in the window.
 
-Якщо програма вже працює, зазвичай відкриється її вікно. Поворот запускає програму один раз, а не на кожному кроці.
+## Getting started
 
-## Іконка біля годинника
+**You need:** Windows 10 or 11 with Bluetooth (tested on 11), a Triki cap, and
+[Python 3.11 or newer](https://www.python.org/downloads/) (tested on 3.12).
 
-- Хрестик закриває лише вікно, а програма працює далі. Клік по іконці відкриває його знову, «Вийти» в меню правої кнопки зупиняє програму.
-- Кришечка на іконці заповнюється знизу вгору за зарядом: до 10%, 10–25, 25–50, 50–75, 75–90, від 90%. Сіра з рискою: не підключено.
-- Щоб вимкнути кришечку й зберегти батарейку: натисни у вікні «Відключити» (це є і в меню правої кнопки), тоді кнопку на ній (діод має блимнути двічі). Назад: «Підключити» й ще раз кнопка.
-- Наведи мишу, щоб побачити точний заряд і стан. Заряд оновлюється раз на хвилину.
-- Windows 11 ховає нові іконки за стрілкою «^». Перетягни кришечку звідти на панель завдань.
+1. Download this repository (**Code → Download ZIP**) and unpack it somewhere permanent.
+2. Double-click **`start.bat`**. The first start takes a minute: it creates a private
+   `.venv` folder next to the program and downloads four libraries into it.
+   After that it starts instantly.
+3. **Close the Żappka app on your phone** (the cap only keeps one connection at a time)
+   and **press the button on the cap**. Within a few seconds the window shows
+   **Connected** and the cap's name.
 
-## Автозапуск
+<details>
+<summary>Windows won't run <code>start.bat</code>?</summary>
 
-Ярлик на `.venv\Scripts\pythonw.exe` з параметрами `app.py --tray` і робочою текою програми поклади в теку `shell:startup`. З `--tray` програма стартує без вікна, лише з іконкою. Вимкнути: Диспетчер завдань → «Автозавантаження».
+It's an unsigned script, so Windows may warn about it. You can do the same by hand in a terminal
+opened in the program folder:
 
-## Варто знати
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\pythonw app.py
+```
 
-- Комбінацію можна не лише записати, а й написати в пошуку: `ctrl+shift+m`, `alt+f4`.
-- Якщо призначити подвійний або потрійний клік, звичайний клік чекатиме на них 0,35 с.
-- «Поки кнопка затиснута» тримає клавішу, як Push to Talk, і замінює інші жести кнопки.
-- Кришечка обертає не в той бік: увімкни «Ліво ⇄ право».
-- Жести перевертання спрацьовують навпаки: теж натисни «Перегорнути».
-- Мова вибирається внизу праворуч, у плитці налаштувань («Мова»). Меню іконки біля годинника перемикається разом із вікном.
-- Налаштування: `%APPDATA%\TrikiPad\config.json`.
+There is no `.exe` on purpose: Smart App Control blocks unsigned executables unpredictably,
+while running through Python works with it switched on.
+</details>
 
-## Додати мову
+<details>
+<summary>Start with Windows</summary>
 
-Кожна мова лежить одним файлом у `ui\lang\`: `uk.json`, `en.json`.
+Put a shortcut into the `shell:startup` folder that runs `.venv\Scripts\pythonw.exe` with the
+arguments `app.py --tray` and the program folder as its working directory. With `--tray` it
+starts quietly, with only the tray icon.
+</details>
 
-1. Скопіюй `en.json` під кодом нової мови, наприклад `pl.json`.
-2. Заміни `"name"` на назву мови нею самою (`"Polski"`) і переклади значення. Ключі не чіпай, `{}` лишай на місці: туди підставляється назва чи число.
-3. Перезапусти програму. Мова з'явиться в меню сама.
+## Using it
 
-Чого бракує в перекладі, те показується українською.
+**Assign an action.** Click a gesture's slot and start typing: an action, a program name, a key
+combination like `alt+f4`, or a link such as `steam://rungameid/1422450`. Press Enter. You can
+also record keys or pick a file. Slots flash green when their gesture fires; a white flash means
+the gesture was recognised but nothing was sent (the slot is empty or **Control** is off).
 
-## Файли
+**Mute yourself in Discord.** Click is set to **F13** out of the box, a key no keyboard has, so
+it clashes with nothing. In Discord, go to *Settings → Keybinds → Toggle Mute*, start recording
+and press the cap. If a game runs as administrator, run Discord and Triki Pad as administrator
+too, or Windows won't pass the key along.
 
-| Файл | Що робить |
+**Align the 3D model.** If the model leans the wrong way, press **Align** and follow the two
+pictures: lay the cap flat with the letter T facing you, then lift the near edge and put it
+down. The model remembers this for each cap.
+
+<p align="center">
+  <img src="docs/align-1.png" alt="Step 1: lay the cap flat, T facing up, stem toward you" width="49%">
+  <img src="docs/align-2.png" alt="Step 2: lift the near edge and put it back" width="49%">
+</p>
+
+**Save the battery.** While connected, a press is a click, so it won't turn the cap off.
+Press **Disconnect** in the window (or the tray menu), then the cap's button: the LED blinks
+twice. To come back, press **Connect** and the button again.
+
+Other handy switches: **Flip** if the model is shown upside down, **Left ⇄ right** if turning
+goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`.
+
+## Troubleshooting
+
+| Problem | Try this |
 |---|---|
-| `gestures.py` | дані датчика → жести; пороги жестів угорі класу `Recognizer` |
-| `actions.py` | список дій і натискання клавіш (`SendInput`) |
-| `lang.py` | читає мови з `ui\lang\*.json` для фонової частини |
-| `link.py` | Bluetooth |
-| `app.py` | фонова частина: налаштування, стан, запуск вікна |
-| `window.py` | вікно WebView2 і справжні іконки програм |
-| `ui\` | сторінка вікна: `main.js` слоти, `cap.js` 3D-модель і хвилі, `dial.js` кільце, `motion.js` положення з датчика, `i18n.js` написи вікна, `lang\*.json` усі мови, `icons.js` значки дій, `align-art.js` картинки до вирівнювання, `three.*.js` бібліотека three.js (ліцензія MIT) |
-| `tray.py` | іконка біля годинника |
-| `icon.ico` | іконка вікна, панелі завдань і ярликів |
-| `FAQ.md` | відповіді на питання й усе, що з'ясувалося про кришечку |
-| `test_*.py` | тести: `.venv\Scripts\python -m unittest` |
+| It never connects | Close Żappka on your phone, press the cap's button, bring it closer. Don't pair it in Windows Bluetooth settings; Triki Pad finds it itself. |
+| Slots flash white, nothing happens | Turn on **Control**. |
+| A single click feels slow | A double or triple click is assigned, so a click waits 0.35 s for the next one. |
+| Turning is too jumpy or too lazy | Change **Step**: 15° gives many small steps, 40–50° is calmer. |
+| A game ignores the keys | The game runs as administrator; run Triki Pad as administrator too. |
+| Reconnecting takes a while after a crash | Give it up to half a minute: the cap needs time to notice the old link is gone. |
 
-## Якщо не підключається
+There's a much longer FAQ, with everything learned from real caps, in [FAQ.md](FAQ.md)
+(in Ukrainian).
 
-- У налаштуваннях Bluetooth у Windows кришечку додавати не треба: Triki Pad знаходить її сам.
-- Закрий Żappka на телефоні: кришечка тримає лише одне з'єднання.
-- Натисни кнопку на кришечці й піднеси її ближче до комп'ютера.
+## Languages
 
-## Перевірено
+Pick the language in the bottom-right tile. The tray menu follows the window.
 
-Windows 11, Python 3.12, справжня кришечка: підключення, кліки, утримання, повороти з кнопкою й без, гучність, перевертання, струшування, кнопка «Відключити / Підключити». З імітованим жестом: натискання F13 і комбінацій, запуск програм (Калькулятор, Discord). 3D-модель перевірено на записаних рухах справжньої кришечки. Не перевірено: запуск ігор, музика, мікрофон у Discord, поведінка після вимкнення Bluetooth.
+Every language is one file in [`ui/lang/`](ui/lang). To add one:
+
+1. Copy `en.json` to a file named after the language code, e.g. `pl.json`.
+2. Set `"name"` to the language's own name (`"Polski"`) and translate the values.
+   Keep the keys, and keep `{}` where it appears: a name or number goes there.
+3. Restart Triki Pad. The language shows up in the menu by itself.
+
+Anything left untranslated falls back to Ukrainian. Pull requests with new languages are very welcome.
+
+## How it works
+
+The cap streams its gyroscope, accelerometer and button state over Bluetooth LE. A background
+process turns that into gestures and sends keys with `SendInput`. The window is a separate
+WebView2 process that only exists while it's open; it talks to the background part through
+stdin/stdout, so nothing listens on the network.
+
+| File | What it does |
+|---|---|
+| `app.py` | Background part: settings, state, starts the window |
+| `link.py` | Bluetooth LE ([bleak](https://github.com/hbldh/bleak)) |
+| `gestures.py` | Sensor frames → gestures; thresholds at the top of `Recognizer` |
+| `actions.py` | Actions and key presses (`SendInput`), launching programs |
+| `tray.py` | Tray icon and menu ([pystray](https://github.com/moses-palmer/pystray)) |
+| `window.py` | WebView2 window ([pywebview](https://github.com/r0x0r/pywebview)) and real program icons |
+| `lang.py` | Loads `ui/lang/*.json` for the background part |
+| `ui/` | The window: `main.js` slots, `cap.js` 3D cap and waves, `dial.js` ring, `motion.js` orientation, `align-art.js` alignment pictures, `icons.js` icons, `i18n.js` translations, [three.js](https://threejs.org) |
+
+## Development
+
+```powershell
+.venv\Scripts\python -m unittest
+```
+
+Tested on Windows 11 with Python 3.12 and real caps: connecting, clicks, holds, turns with and
+without the button, volume, flips, shakes and disconnect/connect. Key presses and launching
+programs were tested with simulated gestures. Not tested yet: launching games, media keys,
+Discord mute end to end, and behaviour after Bluetooth is switched off. Reports are welcome.
+
+## A note on how this was made
+
+Triki Pad is **100% vibe-coded**. Every line here, from the Bluetooth reverse-engineering to the
+3D cap and the little drawings, was written by an AI (Claude Code), guided by a person who had
+a bottle cap, an idea and a lot of patience for "no, a bit to the left".
+
+It works, it has tests, and it was tried with real caps. Still, it's a hobby project made for
+fun, not a product. If something feels rough, that's honest: please open an issue, be kind,
+and maybe send a fix. It'll probably be vibe-coded too.
+
+## License
+
+[MIT](LICENSE). three.js is included under its own MIT license ([ui/three.LICENSE](ui/three.LICENSE)).
+
+Triki Pad is an independent fan project. It is not affiliated with, endorsed by or connected to
+Żabka. "Żabka", "Żappka" and "Triki" are names of their respective owners.
