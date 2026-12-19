@@ -19,6 +19,9 @@ export const ICONS = {
   task_manager: svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M6 13h2.5l1.7-3.5 2.8 6.5 2-4.5 1 1.5H18"/>'),
   alt_tab: svg('<path d="M8 3.5h10.5c1.1 0 2 .9 2 2V14"/><rect x="3.5" y="7.5" width="13" height="13" rx="2"/><path d="M3.5 11h13"/>'),
   lock: svg(`<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>${dot(12, 15.5, 1.3)}`),
+  light_up: svg('<circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.800l1.700 1.700M18.500 5.500l-1.700 1.700M7.200 16.800l-1.700 1.700"/>'),
+  light_down: svg(`<circle cx="12" cy="12" r="3.8"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => dot(+(12 + 7.600 * Math.cos(a * Math.PI / 180)).toFixed(1), +(12 + 7.600 * Math.sin(a * Math.PI / 180)).toFixed(1), .9)).join('')}`),
+  profiles: svg('<path d="M12 3.800l8.500 4.400L12 12.600 3.500 8.200z"/><path d="M4.500 12.300L12 16.200l7.500-3.900"/><path d="M4.500 16.200L12 20.100l7.500-3.900"/>'),
   // кнопки й заглушки
   plus: svg('<path d="M12 6v12M6 12h12"/>'),
   warning: svg(`<path d="M10.3 4.6 3.4 17a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/>${dot(12, 16.8)}`),
@@ -32,6 +35,7 @@ export const ICONS = {
   flip: svg('<path d="M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.5 8.5 16 5l3.5 3.5"/>'),
   align: svg(`<circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>${dot(12, 12, 1.6)}`),
   power: svg('<path d="M12 3.5v7.5"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/>'),
+  pencil: svg('<path d="M4.500 19.500l.900-4L15.800 5.100a1.900 1.900 0 0 1 2.700 0l.400.400a1.900 1.900 0 0 1 0 2.700L8.500 18.600z"/><path d="M13.800 7.100l3.100 3.100"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   chevron: svg('<path d="M8 10l4 4 4-4"/>'),
 };
@@ -42,4 +46,5 @@ export const PRESET_ICONS = {
   'Наступний трек': 'next', 'Попередній трек': 'prev', 'Прокрутка вгору': 'scroll_up', 'Прокрутка вниз': 'scroll_down',
   'Знімок екрана': 'screenshot', 'Показати робочий стіл': 'desktop', 'Диспетчер завдань': 'task_manager',
   'Попереднє вікно (Alt+Tab)': 'alt_tab', "Заблокувати комп'ютер": 'lock',
+  'Підсвітка клавіатури +': 'light_up', 'Підсвітка клавіатури −': 'light_down', 'Наступний профіль': 'profiles',
 };

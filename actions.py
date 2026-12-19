@@ -17,6 +17,7 @@ from lang import tr
 # Готові дії у списку: назва -> клавіші. Замість них у полі можна написати свою комбінацію.
 NOTHING = "— нічого —"
 CHOOSE = "Запустити програму…"  # відкриває вікно вибору, сам по собі нічого не робить
+NEXT = "Наступний профіль"  # нічого не натискає: профілі перемикає app.py
 RUN = "Запустити: "  # далі назва програми; що саме запускати, лежить у налаштуваннях, у "apps"
 PRESETS = {NOTHING: "", CHOOSE: ""}
 PRESETS.update({f"F{n}": f"f{n}" for n in range(13, 25)})
@@ -34,6 +35,9 @@ PRESETS.update({
     "Диспетчер завдань": "ctrl+shift+esc",
     "Попереднє вікно (Alt+Tab)": "alt+tab",
     "Заблокувати комп'ютер": "lock",
+    "Підсвітка клавіатури +": "light_up",
+    "Підсвітка клавіатури −": "light_down",
+    NEXT: "",
 })
 PRESETS.update({f"F{n}": f"f{n}" for n in range(1, 13)})
 
@@ -54,6 +58,7 @@ VK.update({
 })
 EXTENDED = {0xA3, 0xA5, 0x5B, 0x2C, *range(0x21, 0x29), 0x2D, 0x2E, *range(0xAD, 0xB4)}
 SPECIAL = {"wheel_up", "wheel_down", "lock"}
+LIGHT = {"light_up": 10, "light_down": -10}  # на скільки відсотків змінити підсвітку
 
 
 def parse(text: str, apps: dict | None = None) -> tuple:
@@ -72,7 +77,7 @@ def parse(text: str, apps: dict | None = None) -> tuple:
     text = PRESETS.get(text, text).strip().lower()
     if not text:
         return ()
-    if text in SPECIAL:
+    if text in SPECIAL or text in LIGHT:
         return (text,)
     keys = []
     for name in (part.strip() for part in text.split("+")):
@@ -132,6 +137,10 @@ class WindowsKeys:
             delta = 120 if name == "wheel_up" else -120
             self._send(INPUT(0, _Payload(mi=MOUSEINPUT(0, 0, delta & 0xFFFFFFFF, 0x0800, 0, 0))))
 
+    def light(self, percent: int) -> None:
+        import backlight  # лише коли справді потрібно: більшості клавіатур це не стосується
+        backlight.turn(percent)
+
     def run(self, target: str) -> None:
         # Фонова програма не може вивести вікно наперед. Порожня подія миші дає на це право.
         self._send(INPUT(0, _Payload(mi=MOUSEINPUT(0, 0, 0, 0, 0, 0))))
@@ -147,6 +156,7 @@ class NoKeys:
 
     def key(self, vk: int, down: bool) -> None: ...
     def special(self, name: str) -> None: ...
+    def light(self, percent: int) -> None: ...
     def run(self, target: str) -> None: ...
 
 
@@ -154,6 +164,7 @@ class Sender:
     """Натискає клавіші у своєму потоці, щоб паузи між ними не гальмували Bluetooth."""
 
     RUN_PAUSE = 2.0  # с: поворот дає багато кроків поспіль, а програму треба запустити один раз
+    LIGHT_PAUSE = 0.12  # с: клавіатура пише яскравість у свою пам'ять, тож швидкі кроки збираємо в один запис
 
     def __init__(self, backend=None, on_error=lambda text: None) -> None:
         self.backend = backend or (WindowsKeys() if sys.platform == "win32" else NoKeys())
@@ -193,6 +204,15 @@ class Sender:
                 self._run_at[target] = now
                 if not again:
                     self.backend.run(target)
+        elif keys[0] in LIGHT:
+            if phase != "up":
+                percent = LIGHT[keys[0]]
+                waiting = self._queue.queue  # забирає звідси лише цей потік, тож перший у черзі не зміниться
+                while waiting and waiting[0] and waiting[0][0] and waiting[0][0][0] in LIGHT and waiting[0][1] == "tap":
+                    percent += LIGHT[self._queue.get()[0][0]]
+                if percent:
+                    self.backend.light(percent)
+                    time.sleep(self.LIGHT_PAUSE)
         elif keys[0] in SPECIAL:
             if phase != "up":
                 self.backend.special(keys[0])

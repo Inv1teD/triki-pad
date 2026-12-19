@@ -13,8 +13,8 @@ const body = document.body;
 const scene = new CapScene($('#scene'));
 const slots = {};                        // жест -> { el, dx, dy, ... }
 const icons = new Map();                 // що запускати -> адреса картинки
-let config = { actions: {}, apps: {} };
-let words = { gestures: {}, presets: [], nothing: '', run: '' };
+let config = { profiles: [{ name: '', actions: {} }], profile: 0, switch: '', apps: {} };
+let words = { gestures: {}, presets: [], nothing: '', run: '', next: '', most_profiles: 0 };
 let problems = {};
 let capName = '';
 let apps = null;                         // [[назва, що запускати], ...]
@@ -41,6 +41,9 @@ function buildSlots() {
   }
   layout();
 }
+
+// Жест перемикання спільний для всіх профілів, решта дій у кожного своя.
+const assigned = (name) => config.switch === name ? words.next : config.profiles[config.profile].actions[name];
 
 const isLink = (text) => /^"?([a-z]:\\|[a-z][\w.-]+:\/\/)/i.test(text);
 
@@ -76,7 +79,7 @@ function fillSlot(name) {
   const { el } = slots[name];
   el.querySelector('.name').textContent = gestureName(name);
   const act = el.querySelector('.act');
-  const it = describe(config.actions[name]);
+  const it = describe(assigned(name));
   act.replaceChildren();
   el.classList.toggle('empty', !it);
   el.classList.toggle('bad', name in problems);
@@ -148,7 +151,7 @@ function openPicker(name) {
   current = name;
   $('#picker-title').textContent = gestureName(name);
   $('#picker-glyph').innerHTML = GLYPHS[name];
-  $('#clear').hidden = !describe(config.actions[name]);
+  $('#clear').hidden = !describe(assigned(name));
   query.value = '';
   setRecording(false);
   showList();
@@ -177,7 +180,7 @@ function option(it, pick, chosen) {
 function showList() {
   const text = query.value.trim();
   const low = text.toLowerCase();
-  const now = config.actions[current];
+  const now = assigned(current);
   const fits = (label) => label.toLowerCase().includes(low) || presetName(label).toLowerCase().includes(low);
   const groups = [];
   const typed = text && (isLink(text) || /^[a-z0-9;=,\-./`[\]\\']+(\s*\+\s*[a-z0-9;=,\-./`[\]\\']+)*$/i.test(text) && (text.includes('+') || /^f\d+$/i.test(text)));
@@ -244,6 +247,62 @@ picker.addEventListener('click', (e) => e.target === picker && picker.close());
 picker.addEventListener('close', () => setRecording(false));
 query.addEventListener('input', showList);
 query.addEventListener('keydown', (e) => e.key === 'Enter' && $('#list .first')?.click());
+
+// ---------- профілі ----------
+
+const renamer = $('#renamer');
+const profileName = $('#profile-name');
+let renaming = 0;                        // номер профілю, чия назва зараз у віконці
+let adding = false;
+
+const titleOf = (profile) => profile.name || t('profile_main');
+
+function showProfiles() {
+  const row = $('#profiles');
+  while (row.children.length > config.profiles.length) row.lastChild.remove();
+  config.profiles.forEach((profile, i) => {
+    const name = titleOf(profile);
+    const el = row.children[i] ?? row.appendChild(make('button', '', `<span></span>${ic('pencil')}`));
+    const on = i === config.profile;
+    el.firstChild.textContent = name;
+    el.title = on ? t('profile_edit') : name;
+    el.style.flexShrink = name.length > 8 ? 1 : 0;                       // коли тісно, скорочуються лише довгі назви
+    el.setAttribute('aria-pressed', on);
+    el.onclick = () => i === config.profile ? openRenamer() : send({ do: 'profile', index: i });
+  });
+  $('#profile-add').hidden = config.profiles.length >= words.most_profiles;
+}
+
+// Новий набір дій з'являється від кришечки назовні.
+function swapActions() {
+  for (const { el } of Object.values(slots)) {
+    const delay = Math.hypot(el.wave.dx, el.wave.dy) * .22;
+    el.querySelector('.act').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay, fill: 'backwards', easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+}
+
+function askDelete(sure) {
+  $('#profile-delete').classList.toggle('sure', sure);
+  $('#profile-delete span').textContent = t(sure ? 'profile_sure' : 'profile_delete');
+}
+
+function openRenamer() {
+  renaming = config.profile;
+  profileName.value = titleOf(config.profiles[renaming]);
+  $('#profile-delete').hidden = config.profiles.length < 2;
+  askDelete(false);
+  renamer.showModal();
+  profileName.select();
+}
+
+$('#profile-add').addEventListener('click', () => { adding = true; send({ do: 'profile_add' }); });
+renamer.querySelector('form').addEventListener('submit', () => send({ do: 'profile_name', index: renaming, name: profileName.value }));
+renamer.addEventListener('click', (e) => e.target === renamer && renamer.close());
+$('#profile-delete').addEventListener('click', (e) => {
+  if (!e.currentTarget.classList.contains('sure')) return askDelete(true);
+  send({ do: 'profile_delete', index: renaming });
+  renamer.close();
+});
 
 // ---------- вирівнювання моделі ----------
 // Датчик не знає, де екран і як у корпусі повернута літера. Два прості кроки з картинками це підказують:
@@ -342,10 +401,15 @@ function showState(s) {
 }
 
 function showSettings(message) {
+  const old = config;
   config = message.config;
   problems = message.problems;
   if (config.lang !== lang) changeLang(config.lang);
   for (const name in slots) fillSlot(name);
+  showProfiles();
+  if (body.classList.contains('ready') && (old.profile !== config.profile || old.profiles.length > config.profiles.length)) swapActions();
+  if (adding) openRenamer();
+  adding = false;
   $('#enabled').checked = config.enabled;
   $('#reverse').checked = config.reverse;
   $('#step').textContent = `${config.step}°`;
@@ -375,6 +439,7 @@ async function changeLang(code) {
     return el;
   }));
   for (const name in slots) fillSlot(name);
+  showProfiles();
   if (shown) showState(shown);
   if (picker.open) openPicker(current);
   if (aligning && aligning < 3) alignStep(aligning);

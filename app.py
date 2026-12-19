@@ -14,7 +14,7 @@ import threading
 import traceback
 from pathlib import Path
 
-from actions import CHOOSE, NOTHING, PRESETS, RUN, Sender, parse
+from actions import CHOOSE, NEXT, NOTHING, PRESETS, RUN, Sender, parse
 from gestures import GESTURES, Recognizer
 from lang import LANGS, NAMES, set_lang, tr
 
@@ -22,20 +22,31 @@ CONFIG = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "TrikiPad"
 DEFAULTS = {
     "enabled": True, "step": 15, "reverse": False, "up_sign": 1, "lang": "uk",
     "mount": 0.0,  # на скільки градусів літера Т повернута відносно осей датчика, лише для 3D-моделі
-    "actions": {"click": "F13", "rot_right_held": "Гучність +", "rot_left_held": "Гучність −"},
+    "profiles": [{"name": "",  # поки не названо, показуємо «Основний» вибраною мовою
+                  "actions": {"click": "F13", "rot_right_held": "Гучність +", "rot_left_held": "Гучність −"}}],
+    "profile": 0,  # який із них зараз діє
+    "switch": "",  # жест, що вмикає наступний профіль: однаковий у всіх, інакше з котрогось не було б виходу
     "apps": {},  # вибрані програми: назва -> що запускати
     "caps": {},  # ім'я кришечки -> її up_sign і mount: датчик у кожній може стояти по-своєму
 }
+MOST_PROFILES, LONGEST_NAME = 6, 20  # більше не вміститься в ряд над кришечкою
+SWITCH = ("profile",)  # замість клавіш у жеста, що перемикає профілі
+BUTTON_ONLY = {"click", "click2", "click3", "hold"}  # не діють, коли призначено «Поки кнопка затиснута»
 
 
 def load_config(path: Path) -> dict:
     config = json.loads(json.dumps(DEFAULTS))
     try:
         saved = json.loads(path.read_text("utf-8"))
+        if "profiles" not in saved and "actions" in saved:  # збережено до появи профілів
+            saved["profiles"] = [{"name": "", "actions": saved["actions"]}]
         config.update({k: v for k, v in saved.items() if type(v) is type(DEFAULTS.get(k))})
     except (OSError, ValueError, AttributeError):
         pass
-    return config
+    config["profiles"] = [p for p in config["profiles"] if isinstance(p, dict)
+                          and isinstance(p.get("name"), str) and isinstance(p.get("actions"), dict)] or DEFAULTS["profiles"]
+    config["profile"] = min(max(config["profile"], 0), len(config["profiles"]) - 1)
+    return json.loads(json.dumps(config))
 
 
 class App:
@@ -69,7 +80,10 @@ class App:
             self.window.frame(frame, self.recognizer.angle)
         for name, phase in events:
             sent = name in keys and self.config["enabled"]
-            if sent:
+            if sent and keys[name] == SWITCH:
+                if phase != "up":
+                    self.inbox.put(("next", None))
+            elif sent:
                 self.sender.send(keys[name], phase)
             self._tell({"type": "gesture", "name": name, "phase": phase, "sent": sent})
 
@@ -98,6 +112,8 @@ class App:
             self._show_state()
         elif kind == "window":
             self._from_window(value)
+        elif kind == "next":
+            self._next_profile()
         elif kind == "toggle":
             self._toggle()
         elif kind == "show" and self.window:
@@ -109,18 +125,16 @@ class App:
     def _from_window(self, message: dict) -> None:
         do = message.get("do")
         if do == "ready":
-            self._tell({"type": "hello", "gestures": GESTURES, "nothing": NOTHING, "run": RUN, "langs": NAMES,
+            self._tell({"type": "hello", "gestures": GESTURES, "nothing": NOTHING, "run": RUN, "next": NEXT,
+                        "most_profiles": MOST_PROFILES, "langs": NAMES,
                         "presets": [p for p in PRESETS if p not in (NOTHING, CHOOSE)], **self._settings()})
             self._show_state()
         elif do == "toggle":
             self._toggle()
         elif do == "action" and message["gesture"] in GESTURES:
-            value = message["value"]
-            if message.get("target"):  # програма зі списку: запам'ятати, що саме запускати
-                self.config["apps"][value] = message["target"]
-                value = RUN + value
-            self.config["actions"][message["gesture"]] = value.strip() or NOTHING
-            self._changed()
+            self._assign(message["gesture"], message["value"], message.get("target"))
+        elif do in ("profile", "profile_add", "profile_name", "profile_delete"):
+            self._edit_profiles(do, message)
         elif do == "set":
             for key in {"enabled", "reverse", "step", "mount", "lang"} & set(message):
                 self.config[key] = type(DEFAULTS[key])(message[key])
@@ -133,6 +147,51 @@ class App:
             self.recognizer.reset()  # інакше зміна правильного боку виглядала б як перевертання
             self.sender.release_all()
             self._changed()
+
+    def _assign(self, gesture: str, value: str, target: str | None) -> None:
+        if value == NEXT:
+            self.config["switch"] = gesture
+        else:
+            if target:  # програма зі списку: запам'ятати, що саме запускати
+                self.config["apps"][value] = target
+                value = RUN + value
+            if self.config["switch"] == gesture:
+                self.config["switch"] = ""
+            self._profile()["actions"][gesture] = value.strip() or NOTHING
+        self._changed()
+
+    def _profile(self) -> dict:
+        return self.config["profiles"][self.config["profile"]]
+
+    def _next_profile(self) -> None:
+        count = len(self.config["profiles"])
+        if count == 1:
+            self._tell({"type": "note", "text": tr("one_profile")})
+            return
+        self.config["profile"] = (self.config["profile"] + 1) % count
+        self._changed()
+
+    def _edit_profiles(self, do: str, message: dict) -> None:
+        profiles = self.config["profiles"]
+        index = message.get("index", self.config["profile"])
+        if do == "profile_add":
+            if len(profiles) >= MOST_PROFILES:
+                return
+            names = {p["name"] for p in profiles}
+            number = next(n for n in range(len(profiles) + 1, 99) if tr("profile_n", n) not in names)
+            profiles.append({"name": tr("profile_n", number), "actions": {}})
+            self.config["profile"] = len(profiles) - 1
+        elif not 0 <= index < len(profiles):  # вікно ще не знає, що профілів уже менше
+            return
+        elif do == "profile":
+            self.config["profile"] = index
+        elif do == "profile_name":
+            profiles[index]["name"] = " ".join(message["name"].split())[:LONGEST_NAME] or profiles[index]["name"]
+        elif len(profiles) > 1:
+            del profiles[index]
+            if self.config["profile"] >= max(index, 1):
+                self.config["profile"] -= 1
+        self._changed()
 
     def _settings(self) -> dict:
         return {"config": self.config, "problems": self.problems}
@@ -160,17 +219,23 @@ class App:
         except OSError as e:
             self._tell({"type": "note", "text": tr("no_save", e)})
         self._tell({"type": "settings", **self._settings()})
-        self._show_state()  # мова могла змінитися
+        self._show_state()  # могли змінитися мова або назва профілю в підказці іконки
 
     def _apply(self) -> None:
         set_lang(self.config["lang"])
         keys, self.problems = {}, {}
+        actions, switch = self._profile()["actions"], self.config["switch"]
         for name in GESTURES:
+            if name == switch:
+                keys[name] = SWITCH
+                continue
             try:
-                if parsed := parse(self.config["actions"].get(name, ""), self.config["apps"]):
+                if parsed := parse(actions.get(name, ""), self.config["apps"]):
                     keys[name] = parsed
             except ValueError as e:
                 self.problems[name] = str(e)
+        if switch in BUTTON_ONLY and "button_held" in keys:
+            self.problems[switch] = tr("blocked")
         self.config["step"] = min(90, max(5, self.config["step"]))
         if not self.config["enabled"] or keys != self.keys:
             self.sender.release_all()
@@ -195,7 +260,8 @@ class App:
         self._tell({"type": "state", "state": state, "text": text, "toggle": toggle,
                     "name": self.link.name if connected else "", "battery": battery})
         if self.tray:
-            self.tray.show(connected, battery, text, toggle)
+            profile = (self._profile()["name"] or tr("profile_main")) if len(self.config["profiles"]) > 1 else ""
+            self.tray.show(connected, battery, text, toggle, profile)
 
 
 class Window:

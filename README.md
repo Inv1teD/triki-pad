@@ -45,6 +45,8 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 - **Anything can go in a slot.** Ready-made actions (volume, media keys, screenshot, lock, and
   more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
   menu, a file, a Steam game or a link.
+- **Profiles.** Up to six complete sets of actions, say one for games and one for music, switched
+  with a gesture of your choice.
 - **Push to talk.** "While the button is held" keeps a key down for as long as you press the cap.
 - **A live 3D cap.** The model in the window turns, tilts, flips and clicks along with the real
   one, and the ring around it shows where the next turn step will fire.
@@ -98,9 +100,8 @@ while running through Python works with it switched on.
 <details>
 <summary>Start with Windows</summary>
 
-Put a shortcut into the `shell:startup` folder that runs `.venv\Scripts\pythonw.exe` with the
-arguments `app.py --tray` and the program folder as its working directory. With `--tray` it
-starts quietly, with only the tray icon.
+Run `start.bat` once, then put a shortcut to `Triki Pad.pyw` into the `shell:startup` folder. It
+starts quietly, with only the tray icon, and Task Manager lists it as Triki Pad instead of Python.
 </details>
 
 ## Using it
@@ -109,6 +110,15 @@ starts quietly, with only the tray icon.
 combination like `alt+f4`, or a link such as `steam://rungameid/1422450`. Press Enter. You can
 also record keys or pick a file. Slots flash green when their gesture fires; a white flash means
 the gesture was recognised but nothing was sent (the slot is empty or **Control** is off).
+
+**Switch between profiles.** Press **+** above the cap to add a profile, name it and fill its slots.
+Then give one gesture, for example the double click, the action **Next profile**. That gesture is
+shared by all profiles, so you can always get back. You can also click a profile's name; clicking
+the active one renames or deletes it. With several profiles, the tray tooltip shows the active one.
+
+**Dim the keyboard.** *Keyboard light up* and *Keyboard light down* change the backlight of a NuPhy
+Air75 V3 by 10%, best assigned to turning. The keyboard has to be connected by cable; the 2.4 GHz
+receiver is untested, and Bluetooth can't do it.
 
 **Mute yourself in Discord.** Click is set to **F13** out of the box, a key no keyboard has, so
 it clashes with nothing. In Discord, go to *Settings → Keybinds → Toggle Mute*, start recording
@@ -137,6 +147,7 @@ goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`.
 |---|---|
 | It never connects | Close Żappka on your phone, press the cap's button, bring it closer. Don't pair it in Windows Bluetooth settings; Triki Pad finds it itself. |
 | Slots flash white, nothing happens | Turn on **Control**. |
+| The gesture doesn't switch profiles | Add a second profile and turn on **Control**. If the slot says it's blocked, clear "While the button is held" in that profile. |
 | A single click feels slow | A double or triple click is assigned, so a click waits 0.35 s for the next one. |
 | Turning is too jumpy or too lazy | Change **Step**: 15° gives many small steps, 40–50° is calmer. |
 | A game ignores the keys | The game runs as administrator; run Triki Pad as administrator too. |
@@ -167,10 +178,11 @@ stdin/stdout, so nothing listens on the network.
 
 | File | What it does |
 |---|---|
-| `app.py` | Background part: settings, state, starts the window |
+| `app.py` | Background part: settings, profiles, state, starts the window |
 | `link.py` | Bluetooth LE ([bleak](https://github.com/hbldh/bleak)) |
 | `gestures.py` | Sensor frames → gestures; thresholds at the top of `Recognizer` |
 | `actions.py` | Actions and key presses (`SendInput`), launching programs |
+| `backlight.py` | Backlight of the NuPhy Air75 V3 |
 | `tray.py` | Tray icon and menu ([pystray](https://github.com/moses-palmer/pystray)) |
 | `window.py` | WebView2 window ([pywebview](https://github.com/r0x0r/pywebview)) and real program icons |
 | `lang.py` | Loads `ui/lang/*.json` for the background part |
@@ -184,7 +196,8 @@ stdin/stdout, so nothing listens on the network.
 
 Tested on Windows 11 with Python 3.12 and real caps: connecting, clicks, holds, turns with and
 without the button, volume, flips, shakes and disconnect/connect. Key presses and launching
-programs were tested with simulated gestures. Not tested yet: launching games, media keys,
+programs were tested with simulated gestures, switching profiles with recorded double clicks, and
+the backlight on a NuPhy Air75 V3 by cable (firmware 2.0.2.8). Not tested yet: launching games, media keys,
 Discord mute end to end, and behaviour after Bluetooth is switched off. Reports are welcome.
 
 ## A note on how this was made

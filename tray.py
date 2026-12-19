@@ -47,12 +47,12 @@ def draw(connected: bool, battery: int | None) -> Image.Image:
     return image.resize((SIZE, SIZE), Image.Resampling.LANCZOS)
 
 
-def tooltip(connected: bool, battery: int | None, details: str) -> str:
+def tooltip(connected: bool, battery: int | None, details: str, profile: str = "") -> str:
     if connected:
         lines = [tr("tip_on"), tr("charge", tr("unknown") if battery is None else f"{battery}%")]
     else:
         lines = [tr("tip_off"), details]
-    return "\n".join(["Triki Pad", *lines])[:127]  # більше Windows не показує
+    return "\n".join(["Triki Pad", *([tr("tip_profile", profile)] if profile else []), *lines])[:127]  # більше Windows не показує
 
 
 class Tray:
@@ -67,8 +67,8 @@ class Tray:
             pystray.MenuItem(lambda _: tr("quit"), lambda: on_quit())))
         self._icon.run_detached()
 
-    def show(self, connected: bool, battery: int | None, details: str, toggle: str) -> None:
-        new = (connected, battery, details)
+    def show(self, connected: bool, battery: int | None, details: str, toggle: str, profile: str = "") -> None:
+        new = (connected, battery, details, profile)
         if new != self._shown or toggle != self._toggle:
             if new[:2] != self._shown[:2]:
                 self._icon.icon = draw(connected, battery)

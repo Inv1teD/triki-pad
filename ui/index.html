@@ -10,6 +10,7 @@
 
 <main id="grid">
   <section id="stage" data-t-label="stage">
+    <nav data-t-label="profiles"><span id="profiles"></span><button id="profile-add" data-t-title="profile_new" data-t-label="profile_new"><span data-icon="plus"></span></button></nav>
     <p id="hint" role="status"></p>
     <button id="flip" class="quiet" data-t-title="flip_title"><span data-icon="flip"></span><span data-t="flip">Перегорнути</span></button>
     <button id="align" class="quiet" data-t-title="align_title"><span data-icon="align"></span><span data-t="align">Вирівняти</span></button>
@@ -57,6 +58,14 @@
     <button id="clear"><span data-icon="trash"></span><span data-t="clear">Очистити слот</span></button>
   </div>
   <div id="list" tabindex="-1"></div>
+</dialog>
+
+<dialog id="renamer">
+  <form method="dialog">
+    <h2 data-t="profile_name">Назва профілю</h2>
+    <input id="profile-name" type="text" maxlength="20" required spellcheck="false" autocomplete="off" data-t-label="profile_name">
+    <div class="tools"><button class="main" data-t="profile_done">Готово</button><button id="profile-delete" type="button"><span data-icon="trash"></span><span></span></button></div>
+  </form>
 </dialog>
 
 <dialog id="aligner">

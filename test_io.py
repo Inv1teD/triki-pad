@@ -1,5 +1,6 @@
 """Зв'язок і клавіші на підробленій кришечці та підробленому Windows."""
 import ctypes
+import re
 import struct
 import sys
 import tempfile
@@ -12,6 +13,7 @@ from unittest import mock
 
 import actions
 import app
+import lang
 import link
 import tray
 from gestures import Frame
@@ -116,6 +118,7 @@ class TrayTest(unittest.TestCase):
     def test_tooltip(self):
         self.assertEqual(tray.tooltip(True, 21, "x"), "Triki Pad\nКришечку підключено\nЗаряд: 21%")
         self.assertIn("невідомо", tray.tooltip(True, None, ""))
+        self.assertEqual(tray.tooltip(True, 21, "x", "Ігри").split("\n")[1], "Профіль: Ігри")
         self.assertEqual(tray.tooltip(False, None, "Шукаю"), "Triki Pad\nКришечку не підключено\nШукаю")
         self.assertLessEqual(len(tray.tooltip(False, None, "д" * 500)), 127)
 
@@ -165,10 +168,10 @@ class AppTest(unittest.TestCase):
         connected = ("connected", "Triki 123", 25, False)
         self.app.on_status("connected", "25%")
         self.assertEqual(look(), connected)
-        self.tray.show.assert_called_with(True, 25, "Підключено", off)
+        self.tray.show.assert_called_with(True, 25, "Підключено", off, "")
         self.say({"do": "toggle"})  # видно одразу, ще до відповіді зв'язку
         self.assertEqual(look(), ("paused", "", None, True))
-        self.tray.show.assert_called_with(False, None, "Відключено вручну", on)
+        self.tray.show.assert_called_with(False, None, "Відключено вручну", on, "")
         self.say({"do": "toggle"})  # передумав раніше, ніж зв'язок устиг відпустити кришечку
         self.assertEqual(look(), connected)
         self.tray_toggle()
@@ -184,7 +187,7 @@ class AppTest(unittest.TestCase):
         self.say({"do": "action", "gesture": "немає такого", "value": "F14"})
         self.say({"do": "set", "step": 500, "reverse": True, "mount": 90, "чуже": 1})
         settings = self.told("settings")
-        self.assertEqual(settings["config"]["actions"]["shake"], "Запустити: Deadlock")
+        self.assertEqual(settings["config"]["profiles"][0]["actions"]["shake"], "Запустити: Deadlock")
         self.assertEqual(list(settings["problems"]), ["hold"])
         self.assertEqual(self.app.keys["shake"], ("run", "steam://rungameid/1422450"))
         self.assertNotIn("click", self.app.keys)
@@ -236,6 +239,100 @@ class AppTest(unittest.TestCase):
         self.assertFalse(click()["sent"])
         self.sender.send.assert_called_once()
         self.assertEqual(self.window.frame.call_count, 8)
+
+    def press(self, times):
+        for _ in range(times):
+            for button in (True, True, False, False):
+                self.app.on_frame(Frame((0, 0, 0), (0, 0, 1), button))
+        for _ in range(25):  # спокій, щоб серія кліків закінчилася
+            self.app.on_frame(Frame((0, 0, 0), (0, 0, 1), False))
+        self.work()
+
+    def names(self):
+        self.work()
+        return [p["name"] for p in self.app.config["profiles"]], self.app.config["profile"]
+
+    def test_double_click_brings_another_set_of_actions(self):
+        self.say({"do": "action", "gesture": "click2", "value": "F14"})
+        self.say({"do": "action", "gesture": "click2", "value": actions.NEXT})
+        self.say({"do": "profile_add"})
+        self.say({"do": "action", "gesture": "click", "value": "F15"})
+        self.assertEqual(self.names(), (["", "Профіль 2"], 1))
+        self.assertEqual(set(self.app.keys), {"click", "click2"})  # новий набір порожній, але вихід з нього є
+
+        sent = self.sender.send
+        self.press(1)
+        sent.assert_called_once_with((0x7E,), "tap")
+        self.press(2)
+        self.assertEqual(self.app.config["profile"], 0)
+        self.assertEqual(self.tray.show.call_args.args[-1], "Основний")
+        self.press(1)
+        sent.assert_called_with((0x7C,), "tap")
+        self.assertEqual(sent.call_count, 2)  # саме перемикання нічого не натискає
+
+        again = self.app = self.start()
+        self.assertEqual((again.config["switch"], again.config["profile"]), ("click2", 0))
+        self.say({"do": "set", "enabled": False})
+        self.work()
+        self.press(2)
+        self.assertEqual(again.config["profile"], 0)
+        self.say({"do": "action", "gesture": "click2", "value": actions.NOTHING})  # жест більше не перемикає
+        self.work()
+        self.assertEqual((again.config["switch"], "click2" in again.keys), ("", False))
+
+    def test_profiles_are_named_chosen_and_deleted(self):
+        for _ in range(9):
+            self.say({"do": "profile_add"})
+        self.assertEqual((len(self.names()[0]), self.names()[1]), (app.MOST_PROFILES, app.MOST_PROFILES - 1))
+        self.say({"do": "profile_name", "index": 1, "name": "  Ігри \n та все-все інше  "})
+        self.say({"do": "profile_name", "index": 2, "name": "   "})
+        self.say({"do": "profile", "index": 2})
+        self.say({"do": "profile", "index": 77})
+        self.assertEqual((self.names()[0][1:3], self.names()[1]), (["Ігри та все-все інше"[:20], "Профіль 3"], 2))
+        self.say({"do": "profile_delete", "index": 0})
+        self.assertEqual((self.names()[0][0], self.names()[1]), ("Ігри та все-все інше", 1))  # діє той самий
+        self.say({"do": "profile_delete", "index": 1})
+        self.assertEqual(self.names()[1], 0)
+        self.say({"do": "profile_add"})
+        self.assertEqual(len(set(self.names()[0])), len(self.names()[0]))
+        for _ in range(9):
+            self.say({"do": "profile_delete", "index": 0})
+        self.assertEqual((len(self.names()[0]), self.names()[1]), (1, 0))
+
+    def test_switch_without_another_profile_or_way_out(self):
+        self.say({"do": "action", "gesture": "click2", "value": actions.NEXT})
+        self.work()
+        self.press(2)
+        self.assertIn("лише один", self.told("note")["text"])
+        self.say({"do": "action", "gesture": "button_held", "value": "F14"})
+        self.assertEqual(list(self.told("settings")["problems"]), ["click2"])
+
+    def test_old_and_broken_settings(self):
+        def load(text):
+            self.path.parent.mkdir(exist_ok=True)
+            self.path.write_text(text, "utf-8")
+            return app.load_config(self.path)
+
+        old = load('{"step": 50, "actions": {"click": "F20"}}')
+        self.assertEqual((old["step"], old["profiles"]), (50, [{"name": "", "actions": {"click": "F20"}}]))
+        self.assertNotIn("actions", old)
+        for text in ("[1]", "{", '{"profiles": []}', '{"profiles": [5, {"name": "x"}], "profile": 9}', '{"actions": 7}'):
+            self.assertEqual(load(text), app.DEFAULTS, text)
+        load("{}")["profiles"][0]["actions"]["click"] = "F20"  # зразок лишається незмінним
+        self.assertEqual(app.DEFAULTS["profiles"][0]["actions"]["click"], "F13")
+
+    def test_language_reaches_tray_and_new_profiles(self):
+        self.addCleanup(lang.set_lang, lang.BASE)
+        self.app.on_status("connected", "25%")
+        self.say({"do": "set", "lang": "en"})
+        self.say({"do": "profile_add"})
+        self.assertEqual(self.names(), (["", "Profile 2"], 1))
+        self.say({"do": "profile", "index": 0})
+        self.work()
+        self.tray.show.assert_called_with(True, 25, "Connected", "Disconnect cap", "Main")
+        self.say({"do": "set", "lang": "немає такої"})
+        self.work()
+        self.assertEqual(self.app.config["lang"], "uk")
 
     def test_quit_closes_everything(self):
         self.open()
@@ -353,6 +450,19 @@ class KeysTest(unittest.TestCase):
             sender.close()
         self.assertEqual(ran, ["a", "b", "a"])
 
+    def test_light_steps_are_gathered(self):
+        done = []
+        with mock.patch.object(actions.Sender, "LIGHT_PAUSE", 0.1):
+            sender = actions.Sender(SimpleNamespace(light=done.append, special=done.append))
+            sender.send(actions.parse("Підсвітка клавіатури +"), "tap")
+            self.assertTrue(wait(lambda: done == [10]))  # перший крок одразу
+            for name in ("light_up", "light_up", "light_up", "light_down"):
+                sender.send((name,), "tap")
+            sender.send(("lock",), "tap")
+            sender.send(("light_down",), "tap")
+            sender.close()
+        self.assertEqual(done, [10, 20, "lock", -10])
+
     def test_failed_run_is_reported(self):
         errors = []
         with mock.patch.object(ctypes, "WinDLL", lambda *a, **k: mock.Mock(SendInput=lambda *a: 1), create=True), \
@@ -365,6 +475,40 @@ class KeysTest(unittest.TestCase):
     def test_unknown_key(self):
         with self.assertRaises(ValueError):
             actions.parse("ctrl+ь")
+
+
+@unittest.skipUnless(sys.platform == "win32", "лише Windows")
+class BacklightTest(unittest.TestCase):
+    def test_packets(self):
+        import backlight
+        with mock.patch.object(backlight, "KEY", 0xF1):  # так цей запис надсилає сам NuPhyIO
+            self.assertEqual(backlight.packet(backlight.SET_LIGHT, 1, 1, 1, b"\x64")[:9], bytes.fromhex("55d60056f0f0f1f095"))
+
+    def test_what_is_written(self):
+        from backlight import BRIGHTNESS, COLOUR, changes
+
+        def light(brightness, colour):
+            return bytes((6, brightness, 3, 0, 1, 0)) + bytes.fromhex(colour) + bytes(8)
+
+        self.assertEqual(changes(light(100, "ffffff"), 10), [])
+        self.assertEqual(changes(light(0, "ffffff"), -10), [])
+        self.assertEqual(changes(light(95, "ffffff"), 10), [(BRIGHTNESS, b"\x64")])
+        self.assertEqual(changes(light(5, "ff8800"), -10), [(BRIGHTNESS, b"\0")])
+        # колір притемнено разом із яскравістю: повернути повний, поки він ще не загубився
+        self.assertEqual(changes(light(75, "bebebe"), -10), [(BRIGHTNESS, b"\x41"), (COLOUR, b"\xff\xff\xff")])
+
+
+class LangTest(unittest.TestCase):
+    def test_every_language_is_complete(self):
+        def shape(words):
+            return {k: shape(v) if isinstance(v, dict) else v.count("{}") for k, v in words.items() if k != "presets"}
+
+        base = lang._ALL[lang.BASE]
+        for code, words in lang._ALL.items():
+            self.assertEqual(shape(words), shape(base), code)
+            if code != lang.BASE:
+                named = {p for p in actions.PRESETS if not re.fullmatch(r"F\d+", p)} - {actions.NOTHING, actions.CHOOSE}
+                self.assertEqual(set(words["ui"]["presets"]), named, code)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,13 @@
     "no_app": "Unknown program “{}”, pick it again",
     "rejected": "Windows rejected the key press (error {})",
     "no_run": "Could not start {}: {}",
-    "no_save": "Could not save settings: {}"
+    "no_save": "Could not save settings: {}",
+    "no_light": "The NuPhy Air75 V3 keyboard does not answer. Connect it by cable or through its 2.4 GHz receiver",
+    "profile_main": "Main",
+    "profile_n": "Profile {}",
+    "one_profile": "There is only one profile. Add another with the “+” above the cap.",
+    "blocked": "Blocked by “While the button is held”",
+    "tip_profile": "Profile: {}"
   },
   "ui": {
     "gestures": {
@@ -49,7 +55,10 @@
       "Показати робочий стіл": "Show desktop",
       "Диспетчер завдань": "Task Manager",
       "Попереднє вікно (Alt+Tab)": "Previous window (Alt+Tab)",
-      "Заблокувати комп'ютер": "Lock computer"
+      "Заблокувати комп'ютер": "Lock computer",
+      "Підсвітка клавіатури +": "Keyboard light up",
+      "Підсвітка клавіатури −": "Keyboard light down",
+      "Наступний профіль": "Next profile"
     },
     "states": {
       "connected": "Connected",
@@ -89,6 +98,14 @@
     "connect": "Connect",
     "disconnect": "Disconnect",
     "cancel": "Cancel",
+    "profiles": "Profiles",
+    "profile_main": "Main",
+    "profile_new": "New profile",
+    "profile_edit": "Rename or delete",
+    "profile_name": "Profile name",
+    "profile_done": "Done",
+    "profile_delete": "Delete profile",
+    "profile_sure": "Really delete?",
     "a1_title": "Lay the cap flat",
     "a1_text": "Letter T facing up, the stem of the T toward you.",
     "a1_go": "It’s flat",
