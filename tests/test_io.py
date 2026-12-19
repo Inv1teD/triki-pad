@@ -518,6 +518,11 @@ class KeysTest(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == "win32", "лише Windows")
 class BacklightTest(unittest.TestCase):
+    def test_via_steps(self):
+        import backlight
+        self.assertEqual([backlight.via_level(now, 9, step) for now, step in ((8, 10), (9, 10), (0, -10), (5, -30), (4, 50))],
+                         [9, 9, 0, 2, 8])
+
     def test_packets(self):
         import backlight
         with mock.patch.object(backlight, "KEY", 0xF1):  # так цей запис надсилає сам NuPhyIO

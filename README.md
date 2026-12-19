@@ -119,8 +119,9 @@ Then give one gesture, for example the double click, the action **Next profile**
 shared by all profiles, so you can always get back. You can also click a profile's name; clicking
 the active one renames or deletes it. With several profiles, the tray tooltip shows the active one.
 
-**Dim the keyboard.** *Keyboard light up* and *Keyboard light down* change the backlight of a NuPhy
-Air75 V3 by 10%, best assigned to turning. The keyboard has to be connected by cable; the 2.4 GHz
+**Dim the keyboard.** *Keyboard light up* and *Keyboard light down* change the keyboard backlight,
+best assigned to turning. Two keyboards work: a NuPhy Air75 V3 (10% a step) and an IQUNIX MQ80
+(one of its 9 levels a step, through VIA). Both have to be connected by cable; the NuPhy's 2.4 GHz
 receiver is untested, and Bluetooth can't do it.
 
 **Mute yourself in Discord.** Click is set to **F13** out of the box, a key no keyboard has, so
@@ -214,7 +215,7 @@ docs/                      FAQ, banner and screenshots
 | `gestures.py` | Sensor frames → gestures; thresholds at the top of `Recognizer` |
 | `actions.py` | Actions and key presses (`SendInput`), launching programs |
 | `mouse.py` | Mouse mode: pointer, clicks, drag and scroll from tilt or turn |
-| `backlight.py` | Backlight of the NuPhy Air75 V3 |
+| `backlight.py` | Keyboard backlight: NuPhy Air75 V3, and IQUNIX MQ80 through VIA |
 | `tray.py` | Tray icon and menu ([pystray](https://github.com/moses-palmer/pystray)) |
 | `window.py` | WebView2 window ([pywebview](https://github.com/r0x0r/pywebview)) and real program icons |
 | `lang.py` | Loads `ui/lang/*.json` for the background part |

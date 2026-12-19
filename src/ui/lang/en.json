@@ -20,7 +20,7 @@
     "rejected": "Windows rejected the key press (error {})",
     "no_run": "Could not start {}: {}",
     "no_save": "Could not save settings: {}",
-    "no_light": "The NuPhy Air75 V3 keyboard does not answer. Connect it by cable or through its 2.4 GHz receiver",
+    "no_light": "The keyboard does not answer. Supported: NuPhy Air75 V3 (by cable or its 2.4 GHz receiver) and IQUNIX MQ80 (by cable)",
     "profile_main": "Main",
     "profile_n": "Profile {}",
     "one_profile": "There is only one profile. Add another with the “+” above the cap.",
