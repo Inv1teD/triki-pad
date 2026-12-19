@@ -321,7 +321,9 @@ class Window:
     Спілкуються рядками JSON через його stdin і stdout, тож жодних відкритих портів.
     """
 
-    COMMAND = [sys.executable, str(Path(__file__).with_name("window.py"))]
+    # Зібраний у exe: той самий файл із прапорцем. Інакше той самий Python із window.py.
+    COMMAND = ([sys.executable, "--window"] if getattr(sys, "frozen", False)
+               else [sys.executable, str(Path(__file__).with_name("window.py"))])
     BEHIND = 100  # стільки непрочитаних повідомлень означає, що вікно не встигає: кадри можна пропустити
 
     def __init__(self, on_message) -> None:
@@ -410,6 +412,10 @@ def show_error(title: str, text: str) -> None:
 
 
 def main() -> None:
+    if "--window" in sys.argv:  # exe запустив сам себе як вікно
+        import window
+        window.main()
+        return
     if sys.platform == "win32":
         copy = SingleCopy()
         if not copy.first:

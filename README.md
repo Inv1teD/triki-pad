@@ -101,10 +101,20 @@ while running through Python works with it switched on.
 </details>
 
 <details>
+<summary>Build a real <code>Triki Pad.exe</code></summary>
+
+Run `start.bat` once, then `packaging\build.bat`. A minute later `dist\Triki Pad\Triki Pad.exe` is
+ready: Python and every library are inside that folder, so it runs on its own, and Task Manager
+shows it as Triki Pad with the cap icon. Copy the whole `dist\Triki Pad` folder, not just the exe.
+`Triki Pad.exe --tray` starts with only the tray icon.
+</details>
+
+<details>
 <summary>Start with Windows</summary>
 
-Run `start.bat` once, then put a shortcut to `Triki Pad.pyw` into the `shell:startup` folder. It
-starts quietly, with only the tray icon, and Task Manager lists it as Triki Pad instead of Python.
+Put a shortcut into the `shell:startup` folder: to `Triki Pad.exe --tray` if you built it, otherwise
+to `Triki Pad.pyw` (after running `start.bat` once). Both start quietly, with only the tray icon.
+Without the exe, Task Manager's process list shows it as Python.
 </details>
 
 ## Using it
@@ -203,6 +213,7 @@ stdin/stdout, so nothing listens on the network.
 ```
 start.bat, Triki Pad.pyw   start it (with or without the window)
 src/                       the program
+packaging/                 build.bat and the PyInstaller recipe for Triki Pad.exe
   ui/                      the window's page and its translations (ui/lang)
 tests/                     unit tests
 docs/                      FAQ, banner and screenshots

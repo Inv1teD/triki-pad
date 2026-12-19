@@ -133,8 +133,17 @@ def connect(window, bridge: Bridge) -> None:
     window.destroy()  # app.py завершився
 
 
+def _pipe(std, handle: int, mode: str):
+    """Канал до app.py. У зібраному exe без консолі Python не створює sys.stdin/stdout, хоч канали й передано."""
+    if std is not None:
+        return std.buffer
+    import msvcrt
+    return os.fdopen(msvcrt.open_osfhandle(ctypes.windll.kernel32.GetStdHandle(handle), 0), mode)
+
+
 def main() -> None:
-    out, sys.stdout = sys.stdout.buffer, sys.stderr  # у stdout лише наші повідомлення
+    sys.stdin = io.TextIOWrapper(_pipe(sys.stdin, -10, "rb"))
+    out, sys.stdout = _pipe(sys.stdout, -11, "wb"), sys.stderr  # у stdout лише наші повідомлення
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TrikiPad")
     bridge = Bridge(out)
     try:
