@@ -21,6 +21,7 @@ export async function setLang(code) {
   for (const el of document.querySelectorAll('[data-t-title]')) el.title = t(el.dataset.tTitle);
   for (const el of document.querySelectorAll('[data-t-label]')) el.setAttribute('aria-label', t(el.dataset.tLabel));
   for (const el of document.querySelectorAll('[data-t-hint]')) el.placeholder = t(el.dataset.tHint);
+  for (const el of document.querySelectorAll('[data-t-tip]')) el.dataset.tip = t(el.dataset.tTip);
 }
 
 export function t(key, ...args) {

@@ -2,7 +2,7 @@
 
 tilt (нахил): куди нахилив, туди й їде курсор, як джойстик. Поворот крутить колесо.
 turn (поворот): поворот веде курсор ліворуч-праворуч, а з затиснутою кнопкою вгору-вниз.
-В обох: клік лівий, утримання пів секунди правий клік. У нахилі ще можна затиснути й нахилити: це перетягування.
+В обох: клік лівий, утримання на секунду правий клік (спрацьовує, коли відпустиш). У нахилі ще можна затиснути й нахилити: це перетягування.
 
 Кадри приходять пачками по 3–4, тож курсор рухає окремий потік 125 разів на секунду, інакше він би смикався.
 """
@@ -51,7 +51,8 @@ class NoMouse:
 
 
 class Pointer:
-    HOLD = 0.5           # с: утримання без руху = правий клік
+    HOLD = 1.0           # с: утримання без руху = правий клік...
+    TOGGLE = 3.0         # с: ...а таке довге вже вимикає керування, це робить розпізнавач
     DRAG = 10            # px: стільки проїхати із затиснутою кнопкою, щоб це стало перетягуванням
     SETTLE = 0.12        # с після відпускання кнопки курсор стоїть: натиск трохи хитає кришечку
     DEAD = math.sin(math.radians(6))    # нахил, менший за цей, нічого не робить
@@ -158,14 +159,12 @@ class Pointer:
                 self._pending[0] += self._held[0]
                 self._pending[1] += self._held[1]
             elif not pressed:
-                self.backend.button(False, True)
-                self.backend.button(False, False)
-                self._events.append(("click", "tap"))
-            elif self._t - self._pressed_at >= self.HOLD:
-                self.backend.button(True, True)
-                self.backend.button(True, False)
-                self._press = "used"
-                self._events.append(("hold", "tap"))
+                held = self._t - self._pressed_at
+                right = held >= self.HOLD
+                if held < self.TOGGLE:
+                    self.backend.button(right, True)
+                    self.backend.button(right, False)
+                    self._events.append(("hold" if right else "click", "tap"))
         else:
             self._pending[0] += dx
             self._pending[1] += dy

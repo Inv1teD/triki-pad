@@ -99,6 +99,9 @@ class App:
                                          *(f"{v:.3f}" for v in frame.accel), str(int(frame.button)),
                                          *(f"{n}:{p}" for n, p in events)]) + "\n")
         for name, phase in events:
+            if name == "control":  # три секунди утримання: не жест, а вимикач
+                self.inbox.put(("control", None))
+                continue
             if mouse and name in TAKEN:  # це вже зробила мишка
                 self._tell({"type": "gesture", "name": name, "phase": phase, "sent": True})
                 continue
@@ -138,6 +141,10 @@ class App:
             self._from_window(value)
         elif kind == "next":
             self._next_profile()
+        elif kind == "control":
+            self.config["enabled"] = not self.config["enabled"]
+            self._changed()
+            self._tell({"type": "note", "text": tr("control_on" if self.config["enabled"] else "control_off")})
         elif kind == "mouse":
             self.config["mouse"] = not self.config["mouse"]
             self._changed()

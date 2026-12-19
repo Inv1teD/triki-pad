@@ -441,8 +441,10 @@ function showSettings(message) {
 
 const mouseBar = $('#mouse');
 
+// Прихована штука: перемикача не видно, доки мишку не ввімкне жест із дією «Мишка: увімкнути / вимкнути».
 function showMouse(old) {
   const by = config.mouse ? config.mouse_by : '';
+  mouseBar.hidden = !by;
   for (const b of mouseBar.querySelectorAll('[data-by]')) b.setAttribute('aria-pressed', b.dataset.by === by);
   mouseBar.classList.toggle('on', Boolean(by));
   const speed = mouseBar.querySelector('.speed');

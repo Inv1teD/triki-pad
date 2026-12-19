@@ -264,6 +264,21 @@ class AppTest(unittest.TestCase):
         self.press(1)
         self.sender.send.assert_called_once_with((0x7C,), "tap")
 
+    def test_three_second_hold_switches_control(self):
+        def hold():
+            for _ in range(170):
+                self.app.on_frame(Frame((0, 0, 0), (0, 0, 1), True))
+            for _ in range(30):
+                self.app.on_frame(Frame((0, 0, 0), (0, 0, 1), False))
+            self.work()
+
+        hold()
+        self.assertFalse(self.app.config["enabled"])
+        self.assertIn("3", self.told("note")["text"])
+        self.sender.send.assert_not_called()  # і F13 на клік не натиснувся
+        hold()
+        self.assertTrue(self.app.config["enabled"])
+
     def press(self, times):
         for _ in range(times):
             for button in (True, True, False, False):

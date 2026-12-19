@@ -43,8 +43,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 - **14 gestures, one slot each.** Single, double and triple click, hold, turning left and right
   (with or without the button pressed), flipping upside down and back, shaking, and tapping the
   cap's body once or twice.
-- **Mouse mode.** The cap moves the pointer: tilt it like a joystick, or turn it. Its button
-  becomes the left and right mouse buttons.
+- **An off switch in the cap.** Hold the button for 3 seconds to turn **Control** off or back on.
 - **Anything can go in a slot.** Ready-made actions (volume, media keys, screenshot, lock, and
   more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
   menu, a file, a Steam game or a link.
@@ -62,7 +61,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 | Gesture | What you do | Default |
 |---|---|---|
 | Click / double / triple | Press the cap once, twice or three times | Click sends **F13** |
-| Hold | Press and keep it down for half a second | |
+| Hold | Press, keep it down for a second, let go | |
 | While the button is held | The key stays down while you press (push to talk) | |
 | Turn left / right | Rotate the cap on the table | |
 | Turn left / right with button | Hold the button and rotate | **Volume down / up** |
@@ -138,15 +137,20 @@ down. The model remembers this for each cap.
   <img src="docs/align-2.png" alt="Step 2: lift the near edge and put it back" width="49%">
 </p>
 
-**Use it as a mouse.** Pick **Tilt** or **Turn** in the switch under the cap; **−** and **+** set
-the speed. The button and turn slots then show what they do as a mouse, and the other gestures
-keep their actions, so you can give one of them **Mouse mode on / off** to switch with the cap.
+**Turn everything off for a moment.** Hold the cap's button for 3 seconds: **Control** switches
+off, and the same again switches it back on. This doesn't work in a profile that uses "While the
+button is held", since you can hold that one as long as you like.
+
+**For the brave: mouse mode.** It's tucked away on purpose. Give one gesture (a tap, say) the
+action **Mouse mode on / off**. While it's on, a switch appears under the cap to pick **Tilt** or
+**Turn** and the speed, and the button and turn slots show what they do as a mouse. The other
+gestures keep their actions.
 
 | | Tilt | Turn |
 |---|---|---|
 | Pointer | Tilt the cap like a joystick; the further, the faster | Turn: left and right. Turn with the button: up and down |
 | Left click | Click | Click |
-| Right click | Hold for half a second | Hold for half a second |
+| Right click | Hold for a second | Hold for a second |
 | Drag | Hold the button and tilt | |
 | Scroll | Turn; turn with the button scrolls sideways | |
 

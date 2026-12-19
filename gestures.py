@@ -13,7 +13,7 @@ GESTURES = {
     "click": "Клік",
     "click2": "Подвійний клік",
     "click3": "Потрійний клік",
-    "hold": "Утримання (пів секунди)",
+    "hold": "Утримання (1 секунда)",
     "button_held": "Поки кнопка затиснута",
     "rot_right": "Поворот праворуч",
     "rot_left": "Поворот ліворуч",
@@ -72,7 +72,8 @@ class Recognizer:
     Час рахується за кадрами, а не за годинником: Bluetooth віддає їх пачками.
     """
 
-    HOLD = 0.5           # с: довше вже утримання, а не клік
+    HOLD = 1.0           # с: довше вже утримання, а не клік
+    TOGGLE = 3.0         # с: таке довге утримання вмикає й вимикає керування (подія "control", не слот)
     CLICK_GAP = 0.35     # с: скільки чекати наступного кліку в серії
     DEADZONE = 15.0      # °/с: повільніше вважаємо, що кришечка стоїть
     FACE = 0.7           # g: наскільки впевнено вона лежить на боці "верх" або "низ"
@@ -155,15 +156,24 @@ class Recognizer:
             if self._holding:
                 self._holding = False
                 out.append(("button_held", "up"))
+            # Утримання спрацьовує, коли відпустили: інакше, тримаючи 3 секунди заради керування, його б зачепили.
             # Якщо довге натискання нічого не означає, то повільний клік теж клік.
+            held = self._t - self._down_at
             slow_matters = mapped & {"hold", "rot_right_held", "rot_left_held"}
-            if not self._used and (not slow_matters or self._t - self._down_at < self.HOLD):
+            if self._used:
+                pass
+            elif "hold" in mapped and held >= self.HOLD:
+                self._clicks = 0
+                out.append(("hold", "tap"))
+            elif not slow_matters or held < self.HOLD:
                 self._clicks += 1
                 self._released_at = self._t
-        if self._down and not self._used and "hold" in mapped and self._t - self._down_at >= self.HOLD:
+        # «Поки кнопка затиснута» тримають скільки завгодно, тож тоді керування так не вимикається.
+        if (self._down and not self._used and "button_held" not in mapped
+                and self._t - self._down_at >= self.TOGGLE):
             self._used = True
             self._clicks = 0
-            out.append(("hold", "tap"))
+            out.append(("control", "tap"))
         # Чекаємо на другий і третій клік, лише якщо їм щось призначено: інакше клік спрацює одразу.
         longest = 3 if "click3" in mapped else 2 if "click2" in mapped else 1
         if self._clicks and (self._clicks >= longest

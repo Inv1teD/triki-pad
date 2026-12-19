@@ -55,8 +55,20 @@ class ButtonTest(unittest.TestCase):
                 s.play(0.1, button=True).play(0.1)
             self.assertEqual(s.play(1).names(), [name])
 
+    def test_hold_fires_on_release(self):
+        s = Sim("click", "hold").play(1.5, button=True)
+        self.assertEqual(s.names(), [])
+        self.assertEqual(s.play(0.1).names(), ["hold"])
+
+    def test_three_seconds_toggle_control(self):
+        s = Sim("click", "hold").play(3.2, button=True)
+        self.assertEqual(s.names(), ["control"])
+        self.assertEqual(s.play(1).names(), ["control"])  # відпустив: ні кліку, ні утримання
+        s = Sim("button_held").play(5, button=True).play(1)  # тримає, поки говорить
+        self.assertNotIn("control", s.names())
+
     def test_hold_replaces_click(self):
-        self.assertEqual(Sim("click", "hold").play(1, button=True).play(1).names(), ["hold"])
+        self.assertEqual(Sim("click", "hold").play(1.5, button=True).play(1).names(), ["hold"])
 
     def test_push_to_talk(self):
         s = Sim("button_held", "click").play(1, button=True).play(1)

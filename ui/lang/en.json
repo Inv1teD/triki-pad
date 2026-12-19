@@ -25,14 +25,16 @@
     "profile_n": "Profile {}",
     "one_profile": "There is only one profile. Add another with the “+” above the cap.",
     "blocked": "Blocked by “While the button is held”",
-    "tip_profile": "Profile: {}"
+    "tip_profile": "Profile: {}",
+    "control_on": "Control is on",
+    "control_off": "Control is off. Hold the cap’s button for 3 seconds to turn it back on"
   },
   "ui": {
     "gestures": {
       "click": "Click",
       "click2": "Double click",
       "click3": "Triple click",
-      "hold": "Hold (half a second)",
+      "hold": "Hold (1 second)",
       "button_held": "While the button is held",
       "rot_right": "Turn right",
       "rot_left": "Turn left",
@@ -144,6 +146,7 @@
     "m_note": "Works like this while mouse mode is on. Click to change the profile’s action",
     "slower": "Slower",
     "faster": "Faster",
-    "m_drag_title": "Hold the button and tilt the cap to drag windows and files or select text"
+    "m_drag_title": "Hold the button and tilt the cap to drag windows and files or select text",
+    "enabled_tip": "Turns all actions on and off. Holding the cap’s button for 3 seconds does the same (except in a profile that uses “While the button is held”)"
   }
 }
