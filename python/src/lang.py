@@ -1,4 +1,4 @@
-"""Мови. Кожна мова лежить одним файлом ui/lang/<код>.json: "name" (назва мовою самої мови),
+"""Мови. Кожна мова лежить одним файлом assets/lang/<код>.json (спільні з Rust-версією): "name" (назва мовою самої мови),
 "app" (написи фонової частини: стан, іконка біля годинника, помилки) і "ui" (написи вікна).
 
 Нова мова: скопіюй en.json під новим кодом (наприклад pl.json), переклади значення, перезапусти програму.
@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-FOLDER = Path(__file__).with_name("ui") / "lang"
+FOLDER = Path(__file__).resolve().parents[2] / "assets" / "lang"
 BASE = "uk"
 
 

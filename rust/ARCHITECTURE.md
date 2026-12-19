@@ -1,8 +1,7 @@
-# Triki Pad in Rust: architecture and contract
+# Triki Pad in Rust: architecture
 
-The Python app in `../src` is the reference. The Rust app must do everything it does, on macOS
-(primary, tested on this Mac, Apple Silicon) and Windows 10/11 (must compile, tested later in a VM).
-Python stays in the repo until the Rust app is verified with a real cap.
+The Python version in `../python/src` is the reference: the Rust app does everything it does, on
+Windows 10/11 and macOS (Apple Silicon), and is checked against it (see decision 7).
 
 ## Decisions
 
@@ -10,28 +9,29 @@ Python stays in the repo until the Rust app is verified with a real cap.
    callback (the pattern of egui's `custom3d_wgpu` demo). Slint was rejected: its wgpu
    integration is behind `unstable-wgpu-*` features.
 2. **3D: hand-written wgpu 30 + WGSL**, using `egui_wgpu::wgpu` (re-export) so versions always
-   match. No three.js, no engine. The look must match `../docs/window.png` and `../src/ui/cap.js`.
+   match. No three.js, no engine. The look must match `../docs/window.png` and `../python/src/ui/cap.js`.
 3. **Two processes, one binary**, like the Python app: `triki-pad` is the background part (menu bar /
    tray icon, Bluetooth, gestures, key presses, no GPU). It spawns `triki-pad --window` for the
    window and talks to it with JSON lines over the child's stdin/stdout. Closing the window ends
    that process and frees its memory and GPU. `triki-pad --tray` starts without opening the window.
-4. **Wire protocol is unchanged** from `../src/app.py` and `../src/ui/main.js` (see below), so the
+4. **Wire protocol is unchanged** from `../python/src/app.py` and `../python/src/ui/main.js` (see below), so the
    window port is a 1:1 port of `main.js`.
 5. **Config file format is unchanged** (same keys and values, including the Ukrainian preset names
    stored as values, e.g. `"Гучність +"`). Path: macOS `~/Library/Application Support/TrikiPad/config.json`,
    Windows `%APPDATA%\TrikiPad\config.json`.
-6. **Translations**: `assets/lang/*.json` (copied from `../src/ui/lang`), embedded with
-   `include_str!`, same fallback to Ukrainian.
+6. **Translations and icon are shared** with the Python version in `../assets`. `crates/core/build.rs`
+   embeds every `../assets/lang/*.json` with `include_str!`, so a new language is just a new file;
+   same fallback to Ukrainian.
 7. **Behaviour parity**: gestures, mouse mode and the app state machine are ported with the same
    f64 arithmetic in the same order. Parity is proven by the ported Python tests plus traces
    recorded from the Python code (`crates/core/tests/traces/*.jsonl`) that the Rust tests replay.
 8. **Keys are platform-neutral names** in the core (`"ctrl"`, `"a"`, `"f13"`, `"volume_up"`, ...,
-   the keys of `VK` in `../src/actions.py`). The platform crate maps names to Windows VK codes or
+   the keys of `VK` in `../python/src/actions.py`). The platform crate maps names to Windows VK codes or
    macOS `kVK_*` codes. On macOS `win` means Command.
 9. **macOS-specific presets**: the stored preset *names* stay the same, only what they do differs:
    screenshot `cmd+shift+4`... see `triki_core::actions::presets()`. Decided per preset in the core crate.
 
-## Crates (each owned by one agent; do not edit another agent's crate)
+## Crates
 
 | Crate | Path | Owns |
 |---|---|---|
@@ -44,14 +44,14 @@ Python stays in the repo until the Rust app is verified with a real cap.
 Dependency direction: `app -> {core, platform, window}`, `window -> {core, platform, render}`,
 `platform -> core`. Nothing depends on `app`.
 
-## Public API each crate must provide (names are binding; add more if needed)
+## Public API of each crate
 
 ### triki-core
 
 ```rust
 pub mod gestures {
     pub const RATE: f64 = 52.0; pub const DT: f64 = 1.0 / RATE;
-    pub const GESTURES: &[(&str, &str)];          // (id, Ukrainian name), order of ../src/gestures.py
+    pub const GESTURES: &[(&str, &str)];          // (id, Ukrainian name), order of ../python/src/gestures.py
     pub struct Frame { pub gyro: [f64; 3], pub accel: [f64; 3], pub button: bool }
     pub struct FrameParser;  impl FrameParser { pub fn new() -> Self; pub fn feed(&mut self, data: &[u8]) -> Vec<Frame>; }
     pub struct Recognizer { pub step: f64, pub reverse: bool, pub up_sign: i32, pub angle: f64, pub rate: f64, /* private */ }
@@ -110,8 +110,7 @@ pub mod backlight { pub fn turn(percent: i32) -> Result<(), String>; }
 
 ### triki-render
 
-`crates/render/API.md` is written by the render agent as its **first** step, with compiling stubs,
-before the real implementation. It mirrors the JS classes `CapScene`, `Motion`, `Waves`, `Dial`
+Described in `crates/render/API.md`. It mirrors the JS classes `CapScene`, `Motion`, `Waves`, `Dial`
 (only what `main.js` uses), snake_case, same semantics, plus:
 
 ```rust
@@ -137,14 +136,13 @@ Window -> background: `{"do": "ready" | "toggle" | "action" | "profile" | "profi
 The window process itself serves what `window.py`'s `Bridge` served: app list, icons and the file
 picker, by calling `triki_platform` directly.
 
-## Rules for every agent
+## Conventions
 
-- Rust 2024, stable toolchain: `export PATH=/opt/homebrew/opt/rustup/bin:$PATH`.
-- Build into your own target dir to avoid lock contention: `CARGO_TARGET_DIR=rust/target/<crate>`.
-  Disk is tight (about 25 GB free): no release builds except in the app crate, no `cargo clean` of others.
-- `cargo fmt`, `cargo clippy -- -D warnings` and `cargo test` pass for your crate before you finish.
-- Windows must compile: `cargo check --target x86_64-pc-windows-msvc -p <crate>` (target installed).
-- Comments: default none. Only for an external constraint or a warning; one line, Ukrainian like the repo.
+- Rust 2024, stable toolchain.
+- `cargo fmt`, `cargo clippy --workspace -- -D warnings` and `cargo test --workspace` pass.
+- Both targets compile: on macOS, `cargo check --target x86_64-pc-windows-msvc` for Windows.
+- Comments: default none. Only for an external constraint or a warning; one line, Ukrainian like the
+  rest of the repository.
 - No `unwrap()` / `expect()` on anything that can fail at runtime (I/O, devices, parsing); return errors.
 - `unsafe` only where an OS API needs it, minimal, each block with a `// SAFETY:` line.
-- Do not commit. Do not touch `../src`, `../tests`, or other crates.
+- A behaviour change starts in the Python version; record the traces again, then follow in Rust.

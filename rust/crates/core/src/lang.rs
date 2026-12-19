@@ -4,10 +4,8 @@ use std::sync::{LazyLock, Mutex};
 
 pub const BASE: &str = "uk";
 
-static FILES: &[(&str, &str)] = &[
-    ("en", include_str!("../../../assets/lang/en.json")),
-    ("uk", include_str!("../../../assets/lang/uk.json")),
-];
+// Усі файли зі спільної теки assets/lang, список складає build.rs.
+static FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/langs.rs"));
 
 static ALL: LazyLock<IndexMap<String, Value>> = LazyLock::new(|| {
     let mut found: Vec<(String, Value)> = FILES

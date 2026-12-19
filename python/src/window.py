@@ -23,8 +23,9 @@ from actions import installed_apps
 from app import show_error
 
 HERE = Path(__file__).parent
+ROOT = HERE.parents[1]  # корінь репозиторію: там і python/src/ui, і спільні assets
 CACHE = Path(os.environ["LOCALAPPDATA"]) / "TrikiPad" / "WebView2"
-HOST = "triki-pad.example"  # вигадана адреса для файлів із теки ui: в інтернет ніщо не йде
+HOST = "triki-pad.example"  # вигадана адреса для файлів репозиторію: в інтернет ніщо не йде
 BACKGROUND = "#0c0d0f"
 
 
@@ -114,8 +115,9 @@ def connect(window, bridge: Bridge) -> None:
 
     def open_page() -> None:
         core = form.browser.webview.CoreWebView2
-        core.SetVirtualHostNameToFolderMapping(HOST, str(HERE / "ui"), CoreWebView2HostResourceAccessKind.Deny)
-        core.Navigate(f"https://{HOST}/index.html")
+        # Корінь, а не лише ui: сторінці потрібні й переклади зі спільної теки assets/lang.
+        core.SetVirtualHostNameToFolderMapping(HOST, str(ROOT), CoreWebView2HostResourceAccessKind.Deny)
+        core.Navigate(f"https://{HOST}/python/src/ui/index.html")
 
     def come_forward() -> None:
         window.restore()
@@ -133,17 +135,8 @@ def connect(window, bridge: Bridge) -> None:
     window.destroy()  # app.py завершився
 
 
-def _pipe(std, handle: int, mode: str):
-    """Канал до app.py. У зібраному exe без консолі Python не створює sys.stdin/stdout, хоч канали й передано."""
-    if std is not None:
-        return std.buffer
-    import msvcrt
-    return os.fdopen(msvcrt.open_osfhandle(ctypes.windll.kernel32.GetStdHandle(handle), 0), mode)
-
-
 def main() -> None:
-    sys.stdin = io.TextIOWrapper(_pipe(sys.stdin, -10, "rb"))
-    out, sys.stdout = _pipe(sys.stdout, -11, "wb"), sys.stderr  # у stdout лише наші повідомлення
+    out, sys.stdout = sys.stdout.buffer, sys.stderr  # у stdout лише наші повідомлення
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("TrikiPad")
     bridge = Bridge(out)
     try:
@@ -152,7 +145,7 @@ def main() -> None:
         bridge._window = window
         window.events.closed += lambda: bridge.send({"do": "closed"})
         webview.start(connect, (window, bridge), private_mode=False, storage_path=str(CACHE), http_server=False,
-                      icon=str(HERE / "icon.ico"))
+                      icon=str(ROOT / "assets" / "icon.ico"))
     except Exception:
         show_error("Вікно Triki Pad не відкрилося", traceback.format_exc())
     os._exit(0)  # не чекати на потоки, які ще читають іконки

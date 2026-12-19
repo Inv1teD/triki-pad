@@ -466,7 +466,7 @@ for (const [id, by] of [['#slower', -1], ['#faster', 1]]) {
 
 // ---------- мова ----------
 
-// Мови беруться з файлів ui/lang/*.json, тож меню росте саме, коли з'являється новий файл.
+// Мови беруться з файлів assets/lang/*.json, тож меню росте саме, коли з'являється новий файл.
 let langs = {};
 const langMenu = $('#lang-menu');
 const langButton = $('#lang-button');

@@ -3,9 +3,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Inv1teD/triki-pad/releases/latest"><img alt="Download" src="https://img.shields.io/github/v/release/Inv1teD/triki-pad?style=flat-square&label=download&color=4dff8f&labelColor=16181c"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-4dff8f?style=flat-square&labelColor=16181c"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-c4c8cd?style=flat-square&labelColor=16181c">
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-c4c8cd?style=flat-square&labelColor=16181c">
+  <img alt="Rust and Python" src="https://img.shields.io/badge/Rust%20%2B%20Python-c4c8cd?style=flat-square&labelColor=16181c">
   <img alt="100% vibe-coded" src="https://img.shields.io/badge/100%25-vibe--coded-4dff8f?style=flat-square&labelColor=16181c">
 </p>
 
@@ -33,7 +34,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 - [Using it](#using-it)
 - [Troubleshooting](#troubleshooting)
 - [Languages](#languages)
-- [How it works](#how-it-works)
+- [Two versions: Rust and Python](#two-versions-rust-and-python)
 - [Development](#development)
 - [A note on how this was made](#a-note-on-how-this-was-made)
 - [License](#license)
@@ -44,9 +45,9 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
   (with or without the button pressed), flipping upside down and back, shaking, and tapping the
   cap's body once or twice.
 - **An off switch in the cap.** Hold the button for 3 seconds to turn **Control** off or back on.
-- **Anything can go in a slot.** Ready-made actions (volume, media keys, mouse clicks, screenshot, lock, and
-  more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
-  menu, a file, a Steam game or a link.
+- **Anything can go in a slot.** Ready-made actions (volume, media keys, mouse clicks, screenshot,
+  lock, and more), any key combination you record or type (`ctrl+shift+m`), any program from the
+  Start menu, a file, a Steam game or a link.
 - **Profiles.** Up to six complete sets of actions, say one for games and one for music, switched
   with a gesture of your choice.
 - **Push to talk.** "While the button is held" keeps a key down for as long as you press the cap.
@@ -73,52 +74,30 @@ The turn **step** (how many degrees make one step) is adjustable from 5° to 90�
 
 ## Getting started
 
-> **No Python?** [Releases](https://github.com/Inv1teD/triki-pad/releases) has a single
-> `Triki Pad.exe` from the new Rust version ([`rust/`](rust/README.md)): download, unpack, run.
-> It's newer and less tested than the Python app below.
+**You need:** Windows 10 or 11 with Bluetooth (tested on 11) and a Triki cap.
 
-**You need:** Windows 10 or 11 with Bluetooth (tested on 11), a Triki cap, and
-[Python 3.11 or newer](https://www.python.org/downloads/) (tested on 3.12).
-
-1. Download this repository (**Code → Download ZIP**) and unpack it somewhere permanent.
-2. Double-click **`start.bat`**. The first start takes a minute: it creates a private
-   `.venv` folder next to the program and downloads four libraries into it.
-   After that it starts instantly.
+1. Download **Triki-Pad-…-windows-x64.zip** from the
+   [latest release](https://github.com/Inv1teD/triki-pad/releases/latest) and unpack it somewhere
+   permanent. Inside is a single `Triki Pad.exe`: nothing to install.
+2. Run `Triki Pad.exe`. It isn't signed, so Windows may warn about it:
+   **More info → Run anyway**.
 3. **Close the Żappka app on your phone** (the cap only keeps one connection at a time)
    and **press the button on the cap**. Within a few seconds the window shows
    **Connected** and the cap's name.
 
 <details>
-<summary>Windows won't run <code>start.bat</code>?</summary>
-
-It's an unsigned script, so Windows may warn about it. You can do the same by hand in a terminal
-opened in the program folder:
-
-```powershell
-py -3 -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\pythonw src\app.py
-```
-
-There is no `.exe` on purpose: Smart App Control blocks unsigned executables unpredictably,
-while running through Python works with it switched on.
-</details>
-
-<details>
-<summary>Build a real <code>Triki Pad.exe</code></summary>
-
-Run `start.bat` once, then `packaging\build.bat`. A minute later `dist\Triki Pad\Triki Pad.exe` is
-ready: Python and every library are inside that folder, so it runs on its own, and Task Manager
-shows it as Triki Pad with the cap icon. Copy the whole `dist\Triki Pad` folder, not just the exe.
-`Triki Pad.exe --tray` starts with only the tray icon.
-</details>
-
-<details>
 <summary>Start with Windows</summary>
 
-Put a shortcut into the `shell:startup` folder: to `Triki Pad.exe --tray` if you built it, otherwise
-to `Triki Pad.pyw` (after running `start.bat` once). Both start quietly, with only the tray icon.
-Without the exe, Task Manager's process list shows it as Python.
+Press Win+R, type `shell:startup`, and make a shortcut there to `Triki Pad.exe` with `--tray` after
+it. It then starts quietly, with only the tray icon. To stop that: Task Manager → Startup apps.
+</details>
+
+<details>
+<summary>Windows blocks the exe completely?</summary>
+
+Smart App Control in Windows 11 blocks unsigned programs, and there's no "Run anyway" for it. Use
+the [Python version](python/README.md) instead: it runs through Python, which Smart App Control
+allows. It has the same window, gestures and settings.
 </details>
 
 ## Using it
@@ -177,7 +156,8 @@ Press **Disconnect** in the window (or the tray menu), then the cap's button: th
 twice. To come back, press **Connect** and the button again.
 
 Other handy switches: **Flip** if the model is shown upside down, **Left ⇄ right** if turning
-goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`.
+goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`, the same file for both
+versions, so switching between them keeps everything.
 
 ## Troubleshooting
 
@@ -198,58 +178,53 @@ There's a much longer FAQ, with everything learned from real caps, in [docs/FAQ.
 
 Pick the language in the bottom-right tile. The tray menu follows the window.
 
-Every language is one file in [`src/ui/lang/`](src/ui/lang). To add one:
+Every language is one file in [`assets/lang/`](assets/lang), shared by both versions. To add one:
 
 1. Copy `en.json` to a file named after the language code, e.g. `pl.json`.
 2. Set `"name"` to the language's own name (`"Polski"`) and translate the values.
    Keep the keys, and keep `{}` where it appears: a name or number goes there.
-3. Restart Triki Pad. The language shows up in the menu by itself.
+3. Restart the Python version, or rebuild the Rust one. The language shows up in the menu by itself.
 
 Anything left untranslated falls back to Ukrainian. Pull requests with new languages are very welcome.
 
-## How it works
+## Two versions: Rust and Python
 
-The cap streams its gyroscope, accelerometer and button state over Bluetooth LE. A background
-process turns that into gestures and sends keys with `SendInput`. The window is a separate
-WebView2 process that only exists while it's open; it talks to the background part through
-stdin/stdout, so nothing listens on the network.
+Triki Pad started in Python and was then rewritten in Rust. Both live in this repository, do the
+same thing and read the same settings file.
+
+| | [Rust](rust/README.md) | [Python](python/README.md) |
+|---|---|---|
+| What you get | One `Triki Pad.exe` (13 MB) from [Releases](https://github.com/Inv1teD/triki-pad/releases) | Source you start with `start.bat` and Python 3.11+ |
+| Window | egui; the 3D cap is drawn with wgpu | A WebView2 page; the 3D cap is three.js |
+| Role | The release build | The original and the reference the Rust code is checked against |
+| Use it when | Normally | Smart App Control blocks the exe, or you'd rather tinker in Python |
 
 ```
-start.bat, Triki Pad.pyw   start it (with or without the window)
-src/                       the program
-packaging/                 build.bat and the PyInstaller recipe for Triki Pad.exe
-  ui/                      the window's page and its translations (ui/lang)
-tests/                     unit tests
-docs/                      FAQ, banner and screenshots
+assets/   translations (lang/*.json) and the icon, shared by both versions
+docs/     FAQ, banner and screenshots
+rust/     the Rust version: crates, packaging for Windows and macOS
+python/   the Python version: start.bat, src, tests
 ```
 
-| In `src/` | What it does |
-|---|---|
-| `app.py` | Background part: settings, profiles, state, starts the window |
-| `link.py` | Bluetooth LE ([bleak](https://github.com/hbldh/bleak)) |
-| `gestures.py` | Sensor frames → gestures; thresholds at the top of `Recognizer` |
-| `actions.py` | Actions and key presses (`SendInput`), launching programs |
-| `mouse.py` | Mouse mode: pointer, clicks, drag and scroll from tilt or turn |
-| `backlight.py` | Keyboard backlight: NuPhy Air75 V3, and IQUNIX MQ80 through VIA |
-| `tray.py` | Tray icon and menu ([pystray](https://github.com/moses-palmer/pystray)) |
-| `window.py` | WebView2 window ([pywebview](https://github.com/r0x0r/pywebview)) and real program icons |
-| `lang.py` | Loads `ui/lang/*.json` for the background part |
-| `ui/` | The window: `main.js` slots, `cap.js` 3D cap and waves, `dial.js` ring, `motion.js` orientation, `align-art.js` alignment pictures, `icons.js` icons, `i18n.js` translations, [three.js](https://threejs.org) |
+Inside, both work the same way. The cap streams its gyroscope, accelerometer and button state
+over Bluetooth LE. A background process turns that into gestures and presses keys. The window is
+a separate process that only exists while it's open; it talks to the background part through
+stdin/stdout with the same JSON messages in both versions, so nothing listens on the network.
 
 ## Development
 
 ```powershell
-.venv\Scripts\python -m unittest
+cd rust;   cargo test --workspace
+cd python; .venv\Scripts\python -m unittest   # after running start.bat once
 ```
 
-To tune gesture thresholds on a real cap, start it with `TRIKI_RECORD` set to a file path: every
-sensor frame and every recognised gesture is appended to that file.
+The Rust gestures, mouse mode and action parsing are checked against traces recorded from the
+Python code, so a change in behaviour goes into Python first; then the traces are recorded again
+and the Rust code follows. Details in [rust/README.md](rust/README.md) and
+[python/README.md](python/README.md).
 
-Tested on Windows 11 with Python 3.12 and real caps: connecting, clicks, holds, turns with and
-without the button, volume, flips, shakes and disconnect/connect. Key presses and launching
-programs were tested with simulated gestures, switching profiles with recorded double clicks, and
-the backlight on a NuPhy Air75 V3 by cable (firmware 2.0.2.8). Not tested yet: launching games, media keys,
-Discord mute end to end, and behaviour after Bluetooth is switched off. Reports are welcome.
+To tune gesture thresholds on a real cap, start either version with `TRIKI_RECORD` set to a file
+path: every sensor frame and every recognised gesture is appended to that file.
 
 ## A note on how this was made
 
@@ -263,7 +238,8 @@ and maybe send a fix. It'll probably be vibe-coded too.
 
 ## License
 
-[MIT](LICENSE). three.js is included under its own MIT license ([src/ui/three.LICENSE](src/ui/three.LICENSE)).
+[MIT](LICENSE). The Python version includes three.js under its own MIT license
+([python/src/ui/three.LICENSE](python/src/ui/three.LICENSE)).
 
 Triki Pad is an independent fan project. It is not affiliated with, endorsed by or connected to
 Żabka. "Żabka", "Żappka" and "Triki" are names of their respective owners.

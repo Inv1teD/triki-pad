@@ -1,4 +1,4 @@
-"""Записує еталонні траси з Python-коду (src/) у *.jsonl: Rust-тести програють їх і порівнюють точно.
+"""Записує еталонні траси з Python-коду (python/src/) у *.jsonl: Rust-тести програють їх і порівнюють точно.
 
 Запуск: python3 rust/crates/core/tests/traces/record.py
 """
@@ -12,7 +12,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "python" / "src"))
 
 import actions  # noqa: E402
 import app  # noqa: E402

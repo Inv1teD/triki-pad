@@ -1,4 +1,4 @@
-// Написи вікна. Кожна мова лежить у lang/<код>.json (розділ "ui"), список мов дає app.py.
+// Написи вікна. Кожна мова лежить у спільній теці assets/lang/<код>.json (розділ "ui"), список мов дає app.py.
 // Готові дії зберігаються в налаштуваннях українською назвою, тож тут вона лише перекладається для показу.
 const BASE = 'uk';
 const loaded = {};
@@ -8,7 +8,7 @@ export let lang = BASE;
 
 async function load(code) {
   if (!(code in loaded)) {
-    loaded[code] = fetch(`lang/${code}.json`).then((r) => r.json()).then((d) => d.ui ?? {}).catch(() => ({}));
+    loaded[code] = fetch(`/assets/lang/${code}.json`).then((r) => r.json()).then((d) => d.ui ?? {}).catch(() => ({}));
   }
   return loaded[code];
 }

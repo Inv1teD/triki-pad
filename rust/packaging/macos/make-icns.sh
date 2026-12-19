@@ -1,10 +1,10 @@
 #!/bin/bash
-# Збирає TrikiPad.icns з rust/assets/icon.ico (найбільший PNG там 256 px).
+# Збирає TrikiPad.icns з assets/icon.ico (найбільший PNG там 256 px).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-python3 - "$here/../../assets/icon.ico" "$work" <<'PY'
+python3 - "$here/../../../assets/icon.ico" "$work" <<'PY'
 import struct, sys
 data = open(sys.argv[1], "rb").read()
 for i in range(struct.unpack("<H", data[4:6])[0]):

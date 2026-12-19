@@ -58,7 +58,7 @@ pub fn run() -> eframe::Result {
 }
 
 fn window_icon() -> Option<egui::IconData> {
-    let bytes = include_bytes!("../../../assets/icon.ico");
+    let bytes = include_bytes!("../../../../assets/icon.ico");
     let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Ico)
         .ok()?
         .into_rgba8();

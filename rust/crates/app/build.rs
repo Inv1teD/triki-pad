@@ -6,7 +6,7 @@ fn main() {
     let version = std::env::var("CARGO_PKG_VERSION").unwrap_or_default();
     let mut resource = winresource::WindowsResource::new();
     resource
-        .set_icon("../../assets/icon.ico")
+        .set_icon("../../../assets/icon.ico")
         .set("CompanyName", "Triki Pad contributors")
         .set("FileDescription", "Triki Pad")
         .set("InternalName", "Triki Pad")
