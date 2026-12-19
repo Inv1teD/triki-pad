@@ -31,11 +31,12 @@ svg.icon { width: 18px; height: 18px; flex: none; display: block; }
   padding: 18px;
   display: grid;
   gap: var(--gap);
-  grid-template: repeat(4, 1fr) / repeat(5, 1fr);
+  grid-template: repeat(5, 1fr) / repeat(5, 1fr);
   grid-template-areas:
     "click click2 click3 hold button_held"
     "rot_left stage stage stage rot_right"
     "rot_left_held stage stage stage rot_right_held"
+    "tap stage stage stage tap2"
     "link flip_down flip_up shake settings";
   opacity: 0;
   transition: opacity .5s;
@@ -148,6 +149,53 @@ body:not(.asleep) #hint { opacity: 0; }
 .asleep #stage > button { visibility: hidden; opacity: 0; }
 #flip { left: 4px; }
 #align { right: 4px; }
+@media (max-width: 1150px) {     /* тісно: лишаємо значки, підказка в title */
+  #stage > .quiet { padding: 9px; }
+  #stage > .quiet span:not(:first-child) { display: none; }
+}
+
+/* Перемикач мишки під кришечкою: такий самий ряд, як профілі над нею. */
+#mouse {
+  position: absolute;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgb(22 24 27 / .72);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07);
+  pointer-events: auto;
+  white-space: nowrap;
+  transition: box-shadow .3s;
+}
+.asleep #mouse { visibility: hidden; opacity: 0; }
+#mouse .lead { display: flex; align-items: center; gap: 7px; padding: 0 10px 0 9px; color: var(--dim); font-size: 13px; }
+#mouse .lead svg.icon { width: 16px; height: 16px; transition: color .3s; }
+#mouse.on { box-shadow: inset 0 0 0 1px rgb(77 255 143 / .35), 0 0 22px rgb(77 255 143 / .12); }
+#mouse.on .lead svg.icon { color: var(--led); }
+#mouse > button, #mouse .speed button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0; border-radius: 9px;
+  background: none;
+  color: var(--dim);
+  font-size: 13px;
+  transition: background .2s, color .2s;
+}
+#mouse > button:hover, #mouse .speed button:hover { background: rgb(255 255 255 / .07); color: var(--ink); }
+#mouse > button[aria-pressed=true] { background: rgb(255 255 255 / .15); color: var(--ink); font-weight: 600; }
+#mouse.on > button[aria-pressed=true] { background: rgb(77 255 143 / .16); color: var(--led); }
+#mouse .speed { display: flex; align-items: center; margin-left: 4px; padding-left: 4px; border-left: 1px solid rgb(255 255 255 / .1); }
+#mouse .speed[hidden] { display: none; }
+#mouse .speed button { width: 28px; padding: 0; font-size: 15px; }
+#mouse .speed output { min-width: 18px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.disabled #mouse { opacity: .5; }
+
+/* У режимі мишки кнопка й поворот стають мишею: слот показує, що саме робить. */
+.slot.mouse .badge { color: var(--led); box-shadow: inset 0 0 0 1px rgb(77 255 143 / .3), 0 2px 5px rgb(0 0 0 / .4); }
+.slot.mouse.idle .act { opacity: .45; }
 
 /* Ряд профілів над кришечкою. Натиснутий профіль діє зараз, олівець на ньому відкриває назву. */
 nav {

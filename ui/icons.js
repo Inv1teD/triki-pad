@@ -38,6 +38,16 @@ export const ICONS = {
   pencil: svg('<path d="M4.500 19.500l.900-4L15.800 5.100a1.900 1.900 0 0 1 2.700 0l.400.400a1.900 1.900 0 0 1 0 2.700L8.500 18.600z"/><path d="M13.800 7.100l3.100 3.100"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   chevron: svg('<path d="M8 10l4 4 4-4"/>'),
+  // режим мишки
+  mouse: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/>'),
+  mouse_left: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/><path d="M12 3.6a5 5 0 0 0-5 5V9h5z" fill="currentColor" stroke="none"/>'),
+  mouse_right: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/><path d="M12 3.6a5 5 0 0 1 5 5V9h-5z" fill="currentColor" stroke="none"/>'),
+  drag: svg('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
+  scroll_side: svg('<path d="M4 12h16M7.5 8.5 4 12l3.5 3.5M16.5 8.5 20 12l-3.5 3.5"/>'),
+  arrow_right: svg('<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>'),
+  arrow_left: svg('<path d="M19 12H5M10.5 6.5 5 12l5.5 5.5"/>'),
+  arrow_up: svg('<path d="M12 19V5M6.5 10.5 12 5l5.5 5.5"/>'),
+  arrow_down: svg('<path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/>'),
 };
 
 // Готова дія (як вона записана в налаштуваннях) -> значок.
@@ -47,4 +57,5 @@ export const PRESET_ICONS = {
   'Знімок екрана': 'screenshot', 'Показати робочий стіл': 'desktop', 'Диспетчер завдань': 'task_manager',
   'Попереднє вікно (Alt+Tab)': 'alt_tab', "Заблокувати комп'ютер": 'lock',
   'Підсвітка клавіатури +': 'light_up', 'Підсвітка клавіатури −': 'light_down', 'Наступний профіль': 'profiles',
+  'Мишка: увімкнути / вимкнути': 'mouse',
 };

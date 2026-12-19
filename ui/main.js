@@ -13,7 +13,7 @@ const body = document.body;
 const scene = new CapScene($('#scene'));
 const slots = {};                        // жест -> { el, dx, dy, ... }
 const icons = new Map();                 // що запускати -> адреса картинки
-let config = { profiles: [{ name: '', actions: {} }], profile: 0, switch: '', apps: {} };
+let config = { profiles: [{ name: '', actions: {} }], profile: 0, switch: '', apps: {}, mouse: false, mouse_by: 'tilt', mouse_speed: 5 };
 let words = { gestures: {}, presets: [], nothing: '', run: '', next: '', most_profiles: 0 };
 let problems = {};
 let capName = '';
@@ -44,6 +44,16 @@ function buildSlots() {
 
 // Жест перемикання спільний для всіх профілів, решта дій у кожного своя.
 const assigned = (name) => config.switch === name ? words.next : config.profiles[config.profile].actions[name];
+
+// Режим мишки забирає кнопку й поворот. Що тоді робить кожен із цих жестів: [значок, напис].
+const LEFT = { click: ['mouse_left', 'm_left'], click2: ['mouse_left', 'm_double'], click3: ['mouse_left', 'm_triple'], hold: ['mouse_right', 'm_right'] };
+const ROLES = {
+  tilt: { ...LEFT, button_held: ['drag', 'm_drag'], rot_right: ['scroll_down', 'm_scroll_down'], rot_left: ['scroll_up', 'm_scroll_up'],
+    rot_right_held: ['scroll_side', 'm_scroll_side'], rot_left_held: ['scroll_side', 'm_scroll_side'] },
+  turn: { ...LEFT, button_held: ['mouse', 'm_taken'], rot_right: ['arrow_right', 'm_pointer_right'], rot_left: ['arrow_left', 'm_pointer_left'],
+    rot_right_held: ['arrow_down', 'm_pointer_down'], rot_left_held: ['arrow_up', 'm_pointer_up'] },
+};
+const roleOf = (name) => config.mouse && ROLES[config.mouse_by]?.[name];
 
 const isLink = (text) => /^"?([a-z]:\\|[a-z][\w.-]+:\/\/)/i.test(text);
 
@@ -80,11 +90,17 @@ function fillSlot(name) {
   el.querySelector('.name').textContent = gestureName(name);
   const act = el.querySelector('.act');
   const it = describe(assigned(name));
+  const role = roleOf(name);
   act.replaceChildren();
-  el.classList.toggle('empty', !it);
-  el.classList.toggle('bad', name in problems);
-  el.title = problems[name] ?? '';
-  if (problems[name]) {
+  el.classList.toggle('mouse', Boolean(role));
+  el.classList.toggle('idle', role?.[1] === 'm_taken');
+  el.classList.toggle('empty', !it && !role);
+  el.classList.toggle('bad', name in problems && !role);
+  el.title = role ? t(role[1] === 'm_drag' ? 'm_drag_title' : 'm_note') : problems[name] ?? '';
+  if (role) {
+    act.append(make('span', 'badge', ic(role[0])), make('span', 'label'));
+    act.lastChild.textContent = t(role[1]);
+  } else if (problems[name]) {
     act.append(make('span', 'badge', ic('warning')), make('span', 'label'));
     act.lastChild.textContent = problems[name];
   } else if (!it) {
@@ -413,11 +429,37 @@ function showSettings(message) {
   $('#enabled').checked = config.enabled;
   $('#reverse').checked = config.reverse;
   $('#step').textContent = `${config.step}°`;
+  showMouse(old);
   body.classList.toggle('disabled', !config.enabled);
   scene.setSensor(config.mount * Math.PI / 180, config.up_sign < 0);
   scene.setStep(config.step);
   scene.dial.enabled = config.enabled;
   wake();
+}
+
+// ---------- мишка ----------
+
+const mouseBar = $('#mouse');
+
+function showMouse(old) {
+  const by = config.mouse ? config.mouse_by : '';
+  for (const b of mouseBar.querySelectorAll('[data-by]')) b.setAttribute('aria-pressed', b.dataset.by === by);
+  mouseBar.classList.toggle('on', Boolean(by));
+  const speed = mouseBar.querySelector('.speed');
+  speed.hidden = !by;
+  speed.title = t('speed', config.mouse_speed);
+  $('#speed').textContent = config.mouse_speed;
+  if (body.classList.contains('ready') && (old.mouse !== config.mouse || (config.mouse && old.mouse_by !== config.mouse_by))) {
+    swapActions();
+    if (config.mouse && !old.mouse) scene.waves.add(.5);
+  }
+}
+
+for (const b of mouseBar.querySelectorAll('[data-by]')) {
+  b.addEventListener('click', () => send(b.dataset.by ? { do: 'set', mouse: true, mouse_by: b.dataset.by } : { do: 'set', mouse: false }));
+}
+for (const [id, by] of [['#slower', -1], ['#faster', 1]]) {
+  $(id).addEventListener('click', () => send({ do: 'set', mouse_speed: Math.max(1, Math.min(10, config.mouse_speed + by)) }));
 }
 
 // ---------- мова ----------
@@ -442,6 +484,7 @@ async function changeLang(code) {
   showProfiles();
   if (shown) showState(shown);
   if (picker.open) openPicker(current);
+  showMouse(config);
   if (aligning && aligning < 3) alignStep(aligning);
 }
 

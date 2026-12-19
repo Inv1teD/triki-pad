@@ -14,9 +14,10 @@ import threading
 import traceback
 from pathlib import Path
 
-from actions import CHOOSE, NEXT, NOTHING, PRESETS, RUN, Sender, parse
+from actions import CHOOSE, MOUSE, NEXT, NOTHING, PRESETS, RUN, Sender, parse
 from gestures import GESTURES, Recognizer
 from lang import LANGS, NAMES, set_lang, tr
+from mouse import BUTTON, MODES, TAKEN, Pointer
 
 CONFIG = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "TrikiPad" / "config.json"
 DEFAULTS = {
@@ -26,11 +27,15 @@ DEFAULTS = {
                   "actions": {"click": "F13", "rot_right_held": "Гучність +", "rot_left_held": "Гучність −"}}],
     "profile": 0,  # який із них зараз діє
     "switch": "",  # жест, що вмикає наступний профіль: однаковий у всіх, інакше з котрогось не було б виходу
+    "mouse": False,  # кришечка водить курсор, а кнопка й поворот стають кнопками мишки
+    "mouse_by": "tilt",  # як саме: "tilt" нахилом або "turn" поворотом
+    "mouse_speed": 5,  # 1..10
     "apps": {},  # вибрані програми: назва -> що запускати
     "caps": {},  # ім'я кришечки -> її up_sign і mount: датчик у кожній може стояти по-своєму
 }
 MOST_PROFILES, LONGEST_NAME = 6, 20  # більше не вміститься в ряд над кришечкою
 SWITCH = ("profile",)  # замість клавіш у жеста, що перемикає профілі
+MOUSE_TOGGLE = ("mouse",)  # замість клавіш у жеста, що вмикає й вимикає мишку
 BUTTON_ONLY = {"click", "click2", "click3", "hold"}  # не діють, коли призначено «Поки кнопка затиснута»
 
 
@@ -53,7 +58,7 @@ class App:
     """Усе, що змінює налаштування чи стан, проходить через inbox і виконується в одному потоці: run()."""
 
     def __init__(self, make_link, sender: Sender | None = None, path: Path = CONFIG,
-                 make_tray=None, make_window=None) -> None:
+                 make_tray=None, make_window=None, pointer: Pointer | None = None) -> None:
         self.path = path
         self.config = load_config(path)
         self.inbox: queue.Queue = queue.Queue()
@@ -63,6 +68,7 @@ class App:
         self.last_z = 1.0
         self.recognizer = Recognizer()
         self.sender = sender or Sender(on_error=lambda text: self.inbox.put(("note", text)))
+        self.pointer = pointer or Pointer()
         self._apply()
         self.window = make_window and make_window(lambda message: self.inbox.put(("window", message)))
         self.tray = make_tray and make_tray(lambda: self.inbox.put(("show", None)),
@@ -75,14 +81,22 @@ class App:
     def on_frame(self, frame) -> None:
         self.last_z = frame.accel[2]
         keys = self.keys
-        events = self.recognizer.update(frame, set(keys))
+        mouse = bool(self.pointer.mode)
+        # У режимі мишки повороти з кнопкою теж рахуємо: так вікно підсвітить, що курсор їде вгору-вниз чи вбік.
+        mapped = set(keys) - TAKEN | {"rot_right_held", "rot_left_held"} if mouse else set(keys)
+        events = self.recognizer.update(frame, mapped)
+        if mouse:  # кнопку тепер розуміє мишка, а повороти лишаються від розпізнавача
+            events = [e for e in events if e[0] not in BUTTON] + self.pointer.update(frame, self.recognizer.rate)
         if self.window:
             self.window.frame(frame, self.recognizer.angle)
         for name, phase in events:
+            if mouse and name in TAKEN:  # це вже зробила мишка
+                self._tell({"type": "gesture", "name": name, "phase": phase, "sent": True})
+                continue
             sent = name in keys and self.config["enabled"]
-            if sent and keys[name] == SWITCH:
+            if sent and keys[name] in (SWITCH, MOUSE_TOGGLE):
                 if phase != "up":
-                    self.inbox.put(("next", None))
+                    self.inbox.put(("next" if keys[name] == SWITCH else "mouse", None))
             elif sent:
                 self.sender.send(keys[name], phase)
             self._tell({"type": "gesture", "name": name, "phase": phase, "sent": sent})
@@ -91,6 +105,7 @@ class App:
         if state != "connected":  # зв'язку немає: не лишати клавішу затиснутою
             self.recognizer.reset()
             self.sender.release_all()
+            self.pointer.release()
         self.inbox.put(("status", (state, details)))
 
     # --- головний потік ---
@@ -99,7 +114,7 @@ class App:
         self.link.start()
         while self.handle(*self.inbox.get()):
             pass
-        for part in (self.tray, self.window, self.link, self.sender):
+        for part in (self.tray, self.window, self.link, self.sender, self.pointer):
             if part:
                 part.close()
 
@@ -114,6 +129,9 @@ class App:
             self._from_window(value)
         elif kind == "next":
             self._next_profile()
+        elif kind == "mouse":
+            self.config["mouse"] = not self.config["mouse"]
+            self._changed()
         elif kind == "toggle":
             self._toggle()
         elif kind == "show" and self.window:
@@ -126,7 +144,7 @@ class App:
         do = message.get("do")
         if do == "ready":
             self._tell({"type": "hello", "gestures": GESTURES, "nothing": NOTHING, "run": RUN, "next": NEXT,
-                        "most_profiles": MOST_PROFILES, "langs": NAMES,
+                        "mouse": MOUSE, "mouse_taken": sorted(TAKEN), "most_profiles": MOST_PROFILES, "langs": NAMES,
                         "presets": [p for p in PRESETS if p not in (NOTHING, CHOOSE)], **self._settings()})
             self._show_state()
         elif do == "toggle":
@@ -136,10 +154,12 @@ class App:
         elif do in ("profile", "profile_add", "profile_name", "profile_delete"):
             self._edit_profiles(do, message)
         elif do == "set":
-            for key in {"enabled", "reverse", "step", "mount", "lang"} & set(message):
+            for key in {"enabled", "reverse", "step", "mount", "lang", "mouse", "mouse_by", "mouse_speed"} & set(message):
                 self.config[key] = type(DEFAULTS[key])(message[key])
             if self.config["lang"] not in LANGS:
                 self.config["lang"] = DEFAULTS["lang"]
+            if self.config["mouse_by"] not in MODES:
+                self.config["mouse_by"] = DEFAULTS["mouse_by"]
             self._changed()
         elif do in ("upright", "flip"):  # кришечка зараз лежить літерою догори / модель показано навпаки
             z = self.last_z if do == "upright" else -self.config["up_sign"]
@@ -229,6 +249,9 @@ class App:
             if name == switch:
                 keys[name] = SWITCH
                 continue
+            if actions.get(name) == MOUSE:
+                keys[name] = MOUSE_TOGGLE
+                continue
             try:
                 if parsed := parse(actions.get(name, ""), self.config["apps"]):
                     keys[name] = parsed
@@ -237,6 +260,18 @@ class App:
         if switch in BUTTON_ONLY and "button_held" in keys:
             self.problems[switch] = tr("blocked")
         self.config["step"] = min(90, max(5, self.config["step"]))
+        self.config["mouse_speed"] = min(10, max(1, self.config["mouse_speed"]))
+        if self.config["mouse_by"] not in MODES:
+            self.config["mouse_by"] = DEFAULTS["mouse_by"]
+        mode = self.config["mouse_by"] if self.config["mouse"] and self.config["enabled"] else ""
+        if mode != self.pointer.mode:
+            self.pointer.release()
+            self.recognizer.reset()  # інакше напівзроблений жест доробився б уже в іншому режимі
+            self.sender.release_all()
+        self.pointer.speed = self.config["mouse_speed"]
+        self.pointer.up_sign = 1 if self.config["up_sign"] >= 0 else -1
+        self.pointer.mount = float(self.config["mount"])
+        self.pointer.mode = mode
         if not self.config["enabled"] or keys != self.keys:
             self.sender.release_all()
         self.keys = keys

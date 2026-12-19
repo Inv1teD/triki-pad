@@ -40,8 +40,11 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 
 ## Features
 
-- **12 gestures, one slot each.** Single, double and triple click, hold, turning left and right
-  (with or without the button pressed), flipping upside down and back, and shaking.
+- **14 gestures, one slot each.** Single, double and triple click, hold, turning left and right
+  (with or without the button pressed), flipping upside down and back, shaking, and tapping the
+  cap's body once or twice.
+- **Mouse mode.** The cap moves the pointer: tilt it like a joystick, or turn it. Its button
+  becomes the left and right mouse buttons.
 - **Anything can go in a slot.** Ready-made actions (volume, media keys, screenshot, lock, and
   more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
   menu, a file, a Steam game or a link.
@@ -65,6 +68,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 | Turn left / right with button | Hold the button and rotate | **Volume down / up** |
 | Flipped upside down / back | Turn the cap over, then back | |
 | Shake | At least four sharp shakes within a second | |
+| Tap / double tap | Knock on the side of the cap without pressing the button | |
 
 The turn **step** (how many degrees make one step) is adjustable from 5° to 90° in the window.
 
@@ -134,6 +138,21 @@ down. The model remembers this for each cap.
   <img src="docs/align-2.png" alt="Step 2: lift the near edge and put it back" width="49%">
 </p>
 
+**Use it as a mouse.** Pick **Tilt** or **Turn** in the switch under the cap; **−** and **+** set
+the speed. The button and turn slots then show what they do as a mouse, and the other gestures
+keep their actions, so you can give one of them **Mouse mode on / off** to switch with the cap.
+
+| | Tilt | Turn |
+|---|---|---|
+| Pointer | Tilt the cap like a joystick; the further, the faster | Turn: left and right. Turn with the button: up and down |
+| Left click | Click | Click |
+| Right click | Hold for half a second | Hold for half a second |
+| Drag | Hold the button and tilt | |
+| Scroll | Turn; turn with the button scrolls sideways | |
+
+Tilt is measured from lying flat, with the top of the letter T pointing away from you, so run
+**Align** once first.
+
 **Save the battery.** While connected, a press is a click, so it won't turn the cap off.
 Press **Disconnect** in the window (or the tray menu), then the cap's button: the LED blinks
 twice. To come back, press **Connect** and the button again.
@@ -182,6 +201,7 @@ stdin/stdout, so nothing listens on the network.
 | `link.py` | Bluetooth LE ([bleak](https://github.com/hbldh/bleak)) |
 | `gestures.py` | Sensor frames → gestures; thresholds at the top of `Recognizer` |
 | `actions.py` | Actions and key presses (`SendInput`), launching programs |
+| `mouse.py` | Mouse mode: pointer, clicks, drag and scroll from tilt or turn |
 | `backlight.py` | Backlight of the NuPhy Air75 V3 |
 | `tray.py` | Tray icon and menu ([pystray](https://github.com/moses-palmer/pystray)) |
 | `window.py` | WebView2 window ([pywebview](https://github.com/r0x0r/pywebview)) and real program icons |

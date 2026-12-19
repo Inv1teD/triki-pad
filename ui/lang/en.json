@@ -40,7 +40,9 @@
       "rot_left_held": "Turn left with button",
       "flip_down": "Flipped upside down",
       "flip_up": "Flipped back",
-      "shake": "Shake"
+      "shake": "Shake",
+      "tap": "Tap",
+      "tap2": "Double tap"
     },
     "presets": {
       "Гучність +": "Volume up",
@@ -58,7 +60,8 @@
       "Заблокувати комп'ютер": "Lock computer",
       "Підсвітка клавіатури +": "Keyboard light up",
       "Підсвітка клавіатури −": "Keyboard light down",
-      "Наступний профіль": "Next profile"
+      "Наступний профіль": "Next profile",
+      "Мишка: увімкнути / вимкнути": "Mouse mode on / off"
     },
     "states": {
       "connected": "Connected",
@@ -116,6 +119,31 @@
     "a3_title": "Done",
     "a3_text": "The model now lies the same way as the cap.",
     "screen": "screen",
-    "you": "you"
+    "you": "you",
+    "mouse": "Mouse",
+    "mouse_title": "The cap moves the pointer, and its button and turns become mouse buttons",
+    "mouse_off": "Off",
+    "mouse_tilt": "Tilt",
+    "mouse_turn": "Turn",
+    "mouse_tilt_title": "Tilt the cap like a joystick. Turning scrolls",
+    "mouse_turn_title": "Turn to move sideways, hold the button and turn to move up and down",
+    "speed": "Pointer speed: {}",
+    "m_left": "Left click",
+    "m_double": "Double click",
+    "m_triple": "Triple click",
+    "m_right": "Right click",
+    "m_drag": "Drag",
+    "m_scroll_up": "Scroll up",
+    "m_scroll_down": "Scroll down",
+    "m_scroll_side": "Scroll sideways",
+    "m_pointer_left": "Pointer left",
+    "m_pointer_right": "Pointer right",
+    "m_pointer_up": "Pointer up",
+    "m_pointer_down": "Pointer down",
+    "m_taken": "Used by the mouse",
+    "m_note": "Works like this while mouse mode is on. Click to change the profile’s action",
+    "slower": "Slower",
+    "faster": "Faster",
+    "m_drag_title": "Hold the button and tilt the cap to drag windows and files or select text"
   }
 }

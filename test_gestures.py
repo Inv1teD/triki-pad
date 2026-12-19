@@ -118,8 +118,51 @@ class MotionTest(unittest.TestCase):
         self.assertEqual(s.names(), ["shake", "shake"])
 
     def test_single_bump_is_not_a_shake(self):
-        self.assertEqual(Sim().play(0.05, accel=(0, 0, 4)).play(1).names(), [])
+        self.assertNotIn("shake", Sim().play(0.05, accel=(0, 0, 4)).play(1).names())
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TapTest(unittest.TestCase):
+    KNOCK = (0.35, 0.2, 1.55)  # корпус смикнувся від удару пальцем
+
+    def knock(self, s, button=False):
+        return s.play(DT, accel=self.KNOCK, button=button).play(DT, accel=(0.1, 0, 0.8), button=button)
+
+    def test_tap(self):
+        s = self.knock(Sim("tap")).play(0.5)
+        self.assertEqual(s.names(), ["tap"])
+
+    def test_double_tap(self):
+        s = Sim("tap", "tap2")
+        self.knock(s).play(0.2)
+        self.knock(s).play(0.6)
+        self.assertEqual(s.names(), ["tap2"])
+
+    def test_one_tap_waits_for_second_only_when_it_matters(self):
+        s = self.knock(Sim("tap", "tap2")).play(0.2)
+        self.assertEqual(s.names(), [])
+        self.assertEqual(s.play(0.4).names(), ["tap"])
+
+    def test_button_press_is_not_a_tap(self):
+        s = Sim("tap", "click")
+        self.knock(s, button=True).play(0.1, button=True).play(0.5)
+        self.assertEqual(s.names(), ["click"])
+
+    def test_moving_or_shaking_is_not_a_tap(self):
+        s = Sim("tap", "shake")
+        for i in range(30):
+            s.play(DT, accel=(1.8 if i % 3 == 0 else -0.4, 0, 1))
+        s.play(1)
+        self.assertEqual(s.names(), ["shake"])
+        s = Sim("tap")
+        for i in range(20):  # взяли в руку й несуть
+            s.play(DT, accel=(0.05 * i, 0.2, 1 + 0.03 * i), gyro=(80, 20, 0))
+        self.assertEqual(s.play(1).names(), [])
+
+    def test_rate_follows_turning(self):
+        s = Sim().play(0.2, gz=-90)
+        self.assertAlmostEqual(s.r.rate, 90)
+        self.assertEqual(s.play(0.1, gz=5).r.rate, 0)

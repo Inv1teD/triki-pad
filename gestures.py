@@ -22,6 +22,8 @@ GESTURES = {
     "flip_down": "Перевернув догори дном",
     "flip_up": "Повернув назад",
     "shake": "Струснув",
+    "tap": "Тап",
+    "tap2": "Подвійний тап",
 }
 
 
@@ -79,6 +81,14 @@ class Recognizer:
     JOLTS = 4            # стільки ривків...
     JOLT_WINDOW = 1.0    # ...за стільки секунд = струснув
     SHAKE_PAUSE = 0.5    # с спокою, після яких можна струснути ще раз
+    # Тап: стукнули по корпусу, не натискаючи кнопку. Прискорення різко стрибає на кадр-два, а до того кришечка лежала.
+    TAP = 0.4            # g: такий стрибок між сусідніми кадрами
+    CALM = 0.12          # g: менший стрибок уже спокій
+    CALM_GYRO = 60.0     # °/с: і крутиться не швидше за це
+    TAP_QUIET = 0.25     # с спокою перед першим тапом
+    TAP_LEN = 0.1        # с: довший ривок уже рух, а не тап
+    TAP_GAP = 0.4        # с: скільки чекати другого тапу
+    TAP_BUTTON = 0.3     # с: стільки до й після натискання кнопки стрибки не тапи, бо їх дає сама кнопка
 
     def __init__(self) -> None:
         self.step = 15.0     # градусів на один крок обертання
@@ -103,6 +113,17 @@ class Recognizer:
         self._swing_low = 0.0
         self._jolts: list[float] = []
         self._shake_until = 0.0
+        self.rate = 0.0           # °/с, з яким зараз крутять: додатне праворуч, у мертвій зоні 0
+        self._accel = None
+        self._quiet = 0.0
+        self._spike_at = None     # коли почався стрибок, що ще триває
+        self._spike_calm = 0      # спокійних кадрів після нього
+        self._base = (0.0, 0.0, 1.0)  # як кришечка лежала перед стрибком
+        self._restless = 0.0      # скільки рухались між тапами
+        self._taps = 0
+        self._first_tap = 0.0
+        self._tap_at = 0.0
+        self._button_at = -1.0
 
     def update(self, f: Frame, mapped: set[str]) -> list[tuple[str, str]]:
         """mapped: жести, яким щось призначено. Решта не має гальмувати чи ламати потрібні."""
@@ -114,9 +135,12 @@ class Recognizer:
         self._shake(jolt, out)
         self._flip(f.accel[2] * self.up_sign, out)
         self._rotate(f.gyro, shaken, mapped, out)
+        self._tap(f, mapped, out)
         return out
 
     def _button(self, pressed: bool, mapped: set[str], out: list) -> None:
+        if pressed != self._down:
+            self._button_at = self._t
         if pressed and not self._down:
             self._down, self._down_at, self._used = True, self._t, False
             self.angle = 0.0
@@ -148,6 +172,7 @@ class Recognizer:
     def _rotate(self, gyro: tuple, shaken: bool, mapped: set[str], out: list) -> None:
         # Дивимось на кришечку зверху: додатне обертання довкола Z іде проти годинникової стрілки.
         rate = -gyro[2] * self.up_sign * (-1 if self._face_down else 1) * (-1 if self.reverse else 1)
+        self.rate = 0.0
         if shaken or abs(gyro[2]) < 0.7 * math.hypot(*gyro):  # струс або перевертання, а не поворот
             self.angle = 0.0
             return
@@ -157,6 +182,7 @@ class Recognizer:
                 self.angle = 0.0
             return
         self._still = 0.0
+        self.rate = rate
         if rate * self.angle < 0:
             self.angle = 0.0
         self.angle += rate * DT
@@ -204,3 +230,46 @@ class Recognizer:
                 self._jolts = []
                 self._shake_until = self._t + self.SHAKE_PAUSE
                 out.append(("shake", "tap"))
+
+    def _tap(self, f: Frame, mapped: set[str], out: list) -> None:
+        last, self._accel = self._accel, f.accel
+        if last is None:
+            return
+        jerk = math.dist(f.accel, last)
+        calm = jerk < self.CALM and math.hypot(*f.gyro) < self.CALM_GYRO
+        if self._spike_at is not None:
+            # Стрибок триває, доки кришечка не завмре так само, як лежала до нього: після тапу вона на місці.
+            back = math.dist(f.accel, self._base) < 1.5 * self.CALM and math.hypot(*f.gyro) < self.CALM_GYRO
+            self._spike_calm = self._spike_calm + 1 if back else 0
+            length = self._t - self._spike_at - self._spike_calm * DT
+            if length > self.TAP_LEN:  # не стукнули, а рухають чи перевертають
+                self._spike_at, self._taps, self._quiet = None, 0, 0.0
+                return
+            if self._spike_calm < 2:
+                return
+            started, self._spike_at = self._spike_at, None
+            self._quiet = 2 * DT
+            if not self._taps:
+                self._first_tap = started
+            self._taps += 1
+            self._tap_at = self._t
+            self._restless = 0.0
+        elif jerk > self.TAP and self._quiet >= (self.TAP_QUIET if not self._taps else 2 * DT):
+            self._spike_at, self._spike_calm, self._base = self._t, 0, last
+            return
+        elif calm:
+            self._quiet += DT
+        else:
+            self._quiet = 0.0
+            self._restless += DT
+            if self._restless > 0.1:  # між тапами кришечку взяли чи покрутили
+                self._taps = 0
+        if not self._taps:
+            return
+        wait = self.TAP_GAP if "tap2" in mapped and self._taps == 1 else 0.15
+        if self._taps < 2 and self._t - self._tap_at < wait:
+            return
+        count, self._taps = self._taps, 0
+        near_button = self._down or self._button_at > self._first_tap - self.TAP_BUTTON
+        if count <= 2 and not near_button and self._t >= self._shake_until:
+            out.append(("tap" if count == 1 else "tap2", "tap"))

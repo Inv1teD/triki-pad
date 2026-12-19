@@ -240,6 +240,30 @@ class AppTest(unittest.TestCase):
         self.sender.send.assert_called_once()
         self.assertEqual(self.window.frame.call_count, 8)
 
+    def test_mouse_mode_takes_the_button_and_comes_back(self):
+        self.app.pointer.backend = mouse = mock.Mock()
+        self.say({"do": "action", "gesture": "tap", "value": actions.MOUSE})
+        self.say({"do": "set", "mouse_by": "nonsense", "mouse_speed": 99})
+        self.work()
+        self.assertEqual((self.app.config["mouse_by"], self.app.config["mouse_speed"]), ("tilt", 10))
+        self.assertEqual(self.app.pointer.mode, "")
+        self.app.inbox.put(("mouse", None))  # так його вмикає жест із дією «Мишка»
+        self.work()
+        self.assertTrue(self.app.config["mouse"])
+        self.assertEqual(self.app.pointer.mode, "tilt")
+        self.sender.send.reset_mock()
+        self.press(1)
+        self.sender.send.assert_not_called()  # клік став кліком мишки, а не F13
+        self.assertEqual(mouse.button.call_args_list, [mock.call(False, True), mock.call(False, False)])
+        self.assertTrue(self.told("gesture")["sent"])
+        self.say({"do": "set", "enabled": False})
+        self.work()
+        self.assertEqual(self.app.pointer.mode, "")  # керування вимкнено: мишка теж
+        self.say({"do": "set", "enabled": True, "mouse": False})
+        self.work()
+        self.press(1)
+        self.sender.send.assert_called_once_with((0x7C,), "tap")
+
     def press(self, times):
         for _ in range(times):
             for button in (True, True, False, False):

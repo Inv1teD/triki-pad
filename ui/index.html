@@ -14,6 +14,13 @@
     <p id="hint" role="status"></p>
     <button id="flip" class="quiet" data-t-title="flip_title"><span data-icon="flip"></span><span data-t="flip">Перегорнути</span></button>
     <button id="align" class="quiet" data-t-title="align_title"><span data-icon="align"></span><span data-t="align">Вирівняти</span></button>
+    <div id="mouse" role="group" data-t-label="mouse" data-t-title="mouse_title">
+      <span class="lead"><span data-icon="mouse"></span><span data-t="mouse">Мишка</span></span>
+      <button data-by="" aria-pressed="true" data-t="mouse_off">Вимк.</button>
+      <button data-by="tilt" aria-pressed="false" data-t="mouse_tilt" data-t-title="mouse_tilt_title">Нахил</button>
+      <button data-by="turn" aria-pressed="false" data-t="mouse_turn" data-t-title="mouse_turn_title">Поворот</button>
+      <span class="speed" hidden><button id="slower" data-t-label="slower">−</button><output id="speed"></output><button id="faster" data-t-label="faster">+</button></span>
+    </div>
   </section>
 
   <section id="link" class="tile">
