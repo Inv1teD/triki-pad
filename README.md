@@ -44,7 +44,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
   (with or without the button pressed), flipping upside down and back, shaking, and tapping the
   cap's body once or twice.
 - **An off switch in the cap.** Hold the button for 3 seconds to turn **Control** off or back on.
-- **Anything can go in a slot.** Ready-made actions (volume, media keys, screenshot, lock, and
+- **Anything can go in a slot.** Ready-made actions (volume, media keys, mouse clicks, screenshot, lock, and
   more), any key combination you record or type (`ctrl+shift+m`), any program from the Start
   menu, a file, a Steam game or a link.
 - **Profiles.** Up to six complete sets of actions, say one for games and one for music, switched

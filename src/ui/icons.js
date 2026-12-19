@@ -42,6 +42,7 @@ export const ICONS = {
   mouse: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/>'),
   mouse_left: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/><path d="M12 3.6a5 5 0 0 0-5 5V9h5z" fill="currentColor" stroke="none"/>'),
   mouse_right: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 3v6"/><path d="M12 3.6a5 5 0 0 1 5 5V9h-5z" fill="currentColor" stroke="none"/>'),
+  mouse_middle: svg('<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><rect x="10.9" y="5.8" width="2.2" height="4.4" rx="1.1" fill="currentColor" stroke="none"/>'),
   drag: svg('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
   scroll_side: svg('<path d="M4 12h16M7.5 8.5 4 12l3.5 3.5M16.5 8.5 20 12l-3.5 3.5"/>'),
   arrow_right: svg('<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>'),
@@ -54,6 +55,7 @@ export const ICONS = {
 export const PRESET_ICONS = {
   'Гучність +': 'volume_up', 'Гучність −': 'volume_down', 'Вимкнути / увімкнути звук': 'mute', 'Пауза / відтворення': 'play',
   'Наступний трек': 'next', 'Попередній трек': 'prev', 'Прокрутка вгору': 'scroll_up', 'Прокрутка вниз': 'scroll_down',
+  'Лівий клік мишею': 'mouse_left', 'Правий клік мишею': 'mouse_right', 'Середній клік мишею': 'mouse_middle',
   'Знімок екрана': 'screenshot', 'Показати робочий стіл': 'desktop', 'Диспетчер завдань': 'task_manager',
   'Попереднє вікно (Alt+Tab)': 'alt_tab', "Заблокувати комп'ютер": 'lock',
   'Підсвітка клавіатури +': 'light_up', 'Підсвітка клавіатури −': 'light_down', 'Наступний профіль': 'profiles',

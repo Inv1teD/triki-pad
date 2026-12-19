@@ -462,6 +462,11 @@ class KeysTest(unittest.TestCase):
         self.assertEqual(self.run_keys(("wheel_down", "tap"), ("lock", "down"), ("lock", "up")),
                          [("wheel", -120, 0x0800), "lock"])
 
+    def test_mouse_buttons(self):
+        sent = self.run_keys(("Лівий клік мишею", "tap"), ("Правий клік мишею", "down"), ("Правий клік мишею", "up"))
+        self.assertEqual([s[2] for s in sent], [0x2, 0x4, 0x8, 0x10])
+        self.assertEqual([s[2] for s in self.run_keys(("Середній клік мишею", "down"))], [0x20, 0x40])  # відпущено при закритті
+
     def test_held_key_is_released_on_close(self):
         self.assertEqual(self.run_keys(("F14", "down")), [(0x7D, 0), (0x7D, 2)])
 

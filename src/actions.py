@@ -38,6 +38,9 @@ PRESETS.update({
     "Заблокувати комп'ютер": "lock",
     "Підсвітка клавіатури +": "light_up",
     "Підсвітка клавіатури −": "light_down",
+    "Лівий клік мишею": "mouse_left",
+    "Правий клік мишею": "mouse_right",
+    "Середній клік мишею": "mouse_middle",
     NEXT: "",
     MOUSE: "",
 })
@@ -60,6 +63,8 @@ VK.update({
 })
 EXTENDED = {0xA3, 0xA5, 0x5B, 0x2C, *range(0x21, 0x29), 0x2D, 0x2E, *range(0xAD, 0xB4)}
 SPECIAL = {"wheel_up", "wheel_down", "lock"}
+# Кнопки миші: (натиснути, відпустити) для SendInput. Як і клавіші, можна тримати жестом «Поки кнопка затиснута».
+BUTTONS = {"mouse_left": (0x2, 0x4), "mouse_right": (0x8, 0x10), "mouse_middle": (0x20, 0x40)}
 LIGHT = {"light_up": 10, "light_down": -10}  # на скільки відсотків змінити підсвітку
 
 
@@ -79,7 +84,7 @@ def parse(text: str, apps: dict | None = None) -> tuple:
     text = PRESETS.get(text, text).strip().lower()
     if not text:
         return ()
-    if text in SPECIAL or text in LIGHT:
+    if text in SPECIAL or text in LIGHT or text in BUTTONS:
         return (text,)
     keys = []
     for name in (part.strip() for part in text.split("+")):
@@ -139,6 +144,9 @@ class WindowsKeys:
             delta = 120 if name == "wheel_up" else -120
             self._send(INPUT(0, _Payload(mi=MOUSEINPUT(0, 0, delta & 0xFFFFFFFF, 0x0800, 0, 0))))
 
+    def mouse(self, button: str, down: bool) -> None:
+        self._send(INPUT(0, _Payload(mi=MOUSEINPUT(0, 0, 0, BUTTONS[button][0 if down else 1], 0, 0))))
+
     def light(self, percent: int) -> None:
         import backlight  # лише коли справді потрібно: більшості клавіатур це не стосується
         backlight.turn(percent)
@@ -158,6 +166,7 @@ class NoKeys:
 
     def key(self, vk: int, down: bool) -> None: ...
     def special(self, name: str) -> None: ...
+    def mouse(self, button: str, down: bool) -> None: ...
     def light(self, percent: int) -> None: ...
     def run(self, target: str) -> None: ...
 
@@ -215,6 +224,15 @@ class Sender:
                 if percent:
                     self.backend.light(percent)
                     time.sleep(self.LIGHT_PAUSE)
+        elif keys[0] in BUTTONS:
+            button = keys[0]
+            if phase == "up":
+                self._up(keys)
+            elif button not in self._held:
+                self._held.append(button)
+                self.backend.mouse(button, True)
+                if phase == "tap":
+                    self._up(keys)
         elif keys[0] in SPECIAL:
             if phase != "up":
                 self.backend.special(keys[0])
@@ -234,4 +252,7 @@ class Sender:
         for vk in reversed(keys):
             if vk in self._held:
                 self._held.remove(vk)
-                self.backend.key(vk, False)
+                if vk in BUTTONS:
+                    self.backend.mouse(vk, False)
+                else:
+                    self.backend.key(vk, False)
