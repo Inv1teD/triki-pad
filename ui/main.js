@@ -1,6 +1,9 @@
 // Сторінка вікна: слоти жестів, вибір дії, стан зв'язку. Дані приходять від app.py через window.py.
 import { CapScene } from './cap.js';
 import { GLYPHS } from './glyphs.js';
+import { ICONS, PRESET_ICONS } from './icons.js';
+import { gestureName, lang, presetName, setLang, stateName, t } from './i18n.js';
+import { doneView, sideView, topView } from './align-art.js';
 
 const $ = (selector) => document.querySelector(selector);
 const api = () => window.pywebview.api;
@@ -16,14 +19,8 @@ let problems = {};
 let capName = '';
 let apps = null;                         // [[назва, що запускати], ...]
 
-// Коди значків шрифту Segoe Fluent Icons, який є у Windows.
-const ic = (code) => `<i class="ic">&#x${code};</i>`;
-const PRESET_ICONS = {
-  'Гучність +': 'E995', 'Гучність −': 'E993', 'Вимкнути / увімкнути звук': 'E74F', 'Пауза / відтворення': 'E768',
-  'Наступний трек': 'E893', 'Попередній трек': 'E892', 'Прокрутка вгору': 'E74A', 'Прокрутка вниз': 'E74B',
-  'Знімок екрана': 'E7A8', 'Показати робочий стіл': 'E7F4', 'Диспетчер завдань': 'E9D9',
-  'Попереднє вікно (Alt+Tab)': 'E7C4', "Заблокувати комп'ютер": 'E72E',
-};
+const ic = (name) => ICONS[name];
+for (const el of document.querySelectorAll('[data-icon]')) el.outerHTML = ic(el.dataset.icon);
 
 // ---------- слоти ----------
 
@@ -35,10 +32,9 @@ function make(tag, className, html = '') {
 }
 
 function buildSlots() {
-  for (const [name, title] of Object.entries(words.gestures)) {
+  for (const name of Object.keys(words.gestures)) {
     const el = make('button', 'slot', `<span class="flash"></span><span class="top">${GLYPHS[name]}<span class="name"></span></span><span class="act"></span>`);
     el.style.gridArea = name;
-    el.querySelector('.name').textContent = title;
     el.addEventListener('click', () => openPicker(name));
     $('#grid').append(el);
     slots[name] = { el, flash: el.querySelector('.flash') };
@@ -60,7 +56,7 @@ function describe(value) {
     const label = /^[a-z]:\\/i.test(clean) ? clean.split('\\').pop() : clean.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
     return { label, target: clean };
   }
-  if (value in PRESET_ICONS) return { label: value, glyph: PRESET_ICONS[value] };
+  if (value in PRESET_ICONS) return { label: presetName(value), glyph: PRESET_ICONS[value] };
   return { keys: value.split('+').map((k) => k.trim()).filter(Boolean).map((k) => k.length > 1 ? k[0].toUpperCase() + k.slice(1) : k.toUpperCase()) };
 }
 
@@ -71,13 +67,14 @@ function picture(it) {
   img.draggable = false;
   loadIcon(it.target).then((src) => {
     if (src) img.src = src;
-    else img.replaceWith(make('span', 'badge', ic(/^https?:/i.test(it.target) ? 'E774' : 'E8A5')));
+    else img.replaceWith(make('span', 'badge', ic(/^[a-z][\w.-]*:\/\//i.test(it.target) && !/^shell:/i.test(it.target) ? 'web' : 'app')));
   });
   return img;
 }
 
 function fillSlot(name) {
   const { el } = slots[name];
+  el.querySelector('.name').textContent = gestureName(name);
   const act = el.querySelector('.act');
   const it = describe(config.actions[name]);
   act.replaceChildren();
@@ -85,10 +82,10 @@ function fillSlot(name) {
   el.classList.toggle('bad', name in problems);
   el.title = problems[name] ?? '';
   if (problems[name]) {
-    act.append(make('span', 'badge', ic('E7BA')), make('span', 'label'));
+    act.append(make('span', 'badge', ic('warning')), make('span', 'label'));
     act.lastChild.textContent = problems[name];
   } else if (!it) {
-    act.append(make('span', 'badge', ic('E710')), 'Призначити');
+    act.append(make('span', 'badge', ic('plus')), t('assign'));
   } else if (it.keys) {
     act.append(make('span', 'keys'));
     for (const key of it.keys) act.lastChild.append(Object.assign(document.createElement('kbd'), { textContent: key }));
@@ -149,7 +146,7 @@ let recording = false;
 
 function openPicker(name) {
   current = name;
-  $('#picker-title').textContent = words.gestures[name];
+  $('#picker-title').textContent = gestureName(name);
   $('#picker-glyph').innerHTML = GLYPHS[name];
   $('#clear').hidden = !describe(config.actions[name]);
   query.value = '';
@@ -167,7 +164,7 @@ function choose(value, target) {
 
 function option(it, pick, chosen) {
   const el = make('button', 'option');
-  if (it.keys) el.append(make('span', 'badge', ic('E765')));
+  if (it.keys) el.append(make('span', 'badge', ic('keyboard')));
   else el.append(picture(it));
   const label = document.createElement('span');
   label.textContent = it.label ?? it.keys.join(' + ');
@@ -181,21 +178,21 @@ function showList() {
   const text = query.value.trim();
   const low = text.toLowerCase();
   const now = config.actions[current];
-  const fits = (label) => label.toLowerCase().includes(low);
+  const fits = (label) => label.toLowerCase().includes(low) || presetName(label).toLowerCase().includes(low);
   const groups = [];
   const typed = text && (isLink(text) || /^[a-z0-9;=,\-./`[\]\\']+(\s*\+\s*[a-z0-9;=,\-./`[\]\\']+)*$/i.test(text) && (text.includes('+') || /^f\d+$/i.test(text)));
   if (typed) {
     const it = describe(text);
-    const el = option({ ...it, label: isLink(text) ? `Відкривати ${it.label}` : `Натискати ${it.keys.join(' + ')}` }, () => choose(text));
+    const el = option({ ...it, label: isLink(text) ? t('open_x', it.label) : t('press_x', it.keys.join(' + ')) }, () => choose(text));
     el.classList.add('wide');
     groups.push(['', [el]]);
   }
   const actions = Object.keys(PRESET_ICONS).filter((p) => words.presets.includes(p) && fits(p));
-  groups.push(['Дії', actions.map((p) => option(describe(p), () => choose(p), p === now))]);
-  groups.push(['Програми та ігри', (apps ?? []).filter(([label]) => fits(label))
+  groups.push([t('g_actions'), actions.map((p) => option(describe(p), () => choose(p), p === now))]);
+  groups.push([t('g_apps'), (apps ?? []).filter(([label]) => fits(label))
     .map(([label, target]) => option({ label, target }, () => choose(label, target), now === words.run + label))]);
   const keys = words.presets.filter((p) => !(p in PRESET_ICONS) && fits(p));
-  groups.push(['Клавіші', keys.map((p) => option(describe(p), () => choose(p), p === now))]);
+  groups.push([t('g_keys'), keys.map((p) => option(describe(p), () => choose(p), p === now))]);
 
   const list = $('#list');
   list.replaceChildren();
@@ -205,8 +202,8 @@ function showList() {
     list.append(make('div', 'options'));
     list.lastChild.append(...options);
   }
-  if (!apps) list.append(Object.assign(document.createElement('p'), { textContent: 'Завантажую програми…' }));
-  else if (!list.children.length) list.append(Object.assign(document.createElement('p'), { textContent: 'Нічого не знайшлося. Спробуй іншу назву або вибери файл.' }));
+  if (!apps) list.append(Object.assign(document.createElement('p'), { textContent: t('loading') }));
+  else if (!list.children.length) list.append(Object.assign(document.createElement('p'), { textContent: t('none') }));
   if (text) list.querySelector('.option')?.classList.add('first');
   list.scrollTop = 0;
 }
@@ -222,7 +219,7 @@ const keyName = (code) => CODES[code] ?? code.replace(/^(Key|Digit)/, '').toLowe
 function setRecording(on) {
   recording = on;
   $('#record').classList.toggle('recording', on);
-  $('#record span').textContent = on ? 'Натисни клавіші…' : 'Записати клавіші';
+  $('#record span').textContent = t(on ? 'recording' : 'record');
 }
 
 document.addEventListener('keydown', (e) => {
@@ -249,26 +246,38 @@ query.addEventListener('input', showList);
 query.addEventListener('keydown', (e) => e.key === 'Enter' && $('#list .first')?.click());
 
 // ---------- вирівнювання моделі ----------
-// Датчик не знає, де екран і як у корпусі повернута літера. Два прості кроки це підказують.
+// Датчик не знає, де екран і як у корпусі повернута літера. Два прості кроки з картинками це підказують:
+// 1) кришечка лежить літерою Т догори, 2) ти піднімаєш ближчий край, і видно, куди дивиться ніжка Т.
 
 const aligner = $('#aligner');
-let aligning = 0;
+const LIFT = .3;                         // sin кута: щонайменше 17°
+let aligning = 0;                        // 0 ні, 1 лежить, 2 чекаємо нахилу, 3 готово
 let lean = { most: 0, x: 0, y: 0 };
+let doneTimer = 0;
 
 function alignStep(step) {
   aligning = step;
-  const [title, text, button] = step === 1
-    ? ['Поклади кришечку рівно', 'Літера Т має дивитися вгору, а її ніжка на тебе.', 'Лежить рівно']
-    : ['Тепер підніми ближчий край', 'Злегка піднеси край біля ніжки літери Т і поклади назад. Помічу сам.', 'Чекаю на нахил…'];
-  aligner.querySelector('h2').textContent = title;
-  aligner.querySelector('p').textContent = text;
-  aligner.querySelector('.main').textContent = button;
-  aligner.querySelector('.main').disabled = step === 2;
+  aligner.dataset.step = step;
+  aligner.classList.remove('lifted', 'live');
+  aligner.querySelector('.art').innerHTML = step === 1 ? topView() : step === 2 ? sideView() : doneView();
+  aligner.querySelector('h2').textContent = t(`a${step}_title`);
+  aligner.querySelector('p').textContent = t(`a${step}_text`);
+  const main = aligner.querySelector('.main');
+  main.textContent = step === 1 ? t('a1_go') : t('a2_wait');
+  main.disabled = step !== 1;
+  aligner.querySelector('.meter i').style.width = '0%';
+}
+
+function stopAligning() {
+  aligning = 0;
+  clearTimeout(doneTimer);
+  if (aligner.open) aligner.close();
 }
 
 $('#flip').addEventListener('click', () => send({ do: 'flip' }));
-$('#align').addEventListener('click', () => { alignStep(1); aligner.show(); });
-aligner.querySelector('.cancel').addEventListener('click', () => { aligning = 0; aligner.close(); });
+$('#align').addEventListener('click', () => { alignStep(1); aligner.show(); aligner.querySelector('.main').focus(); });
+aligner.querySelector('.cancel').addEventListener('click', stopAligning);
+aligner.addEventListener('close', () => { aligning = 0; });
 aligner.querySelector('.main').addEventListener('click', () => {
   send({ do: 'upright' });
   scene.straighten();
@@ -280,24 +289,34 @@ function watchLean() {
   const up = scene.motion.up(scene.up);
   const tilt = Math.hypot(up.x, up.y);
   if (tilt > lean.most) lean = { most: tilt, x: up.x, y: up.y };
-  if (lean.most > .3 && tilt < .12) {    // підняв щонайменше на 17° і поклав назад
-    aligning = 0;
+  // Картинка повторює справжній нахил, щойно кришечку зрушили.
+  const live = tilt > .04 || lean.most > LIFT;
+  aligner.classList.toggle('live', live);
+  aligner.style.setProperty('--tilt', `${(-Math.asin(Math.min(1, tilt)) * 180 / Math.PI).toFixed(1)}deg`);
+  aligner.querySelector('.meter i').style.width = `${Math.min(100, lean.most / LIFT * 100).toFixed(0)}%`;
+  if (lean.most > LIFT && !aligner.classList.contains('lifted')) {
+    aligner.classList.add('lifted');
+    aligner.querySelector('p').textContent = t('a2_back');
+  }
+  if (lean.most > LIFT && tilt < .12) {    // підняв і поклав назад
     scene.mount = Math.atan2(lean.y, lean.x) + Math.PI / 2;               // ніжка Т дивиться туди, де підняли
     scene.straighten();
     send({ do: 'set', mount: scene.mirror(scene.mount) * 180 / Math.PI });
-    aligner.close();
     scene.waves.add(.8);
+    alignStep(3);
+    doneTimer = setTimeout(stopAligning, 1600);
   }
 }
 
 // ---------- стан і налаштування ----------
 
-const STATES = { connected: 'Підключено', connecting: 'Підключаюся…', searching: 'Шукаю…', paused: 'Відключено', error: 'Помилка Bluetooth' };
+let shown = null;                       // останній стан, щоб перемалювати його іншою мовою
 
 // Зсув гіроскопа в кожної кришечки свій. Пам'ятаємо його, щоб модель не повзла, поки кришечка в руці.
 const biasKey = (name) => `bias ${name}`;
 
 function showState(s) {
+  shown = s;
   const awake = s.state === 'connected';
   body.classList.toggle('asleep', !awake);
   if (!awake) scene.motion.reset();
@@ -306,23 +325,25 @@ function showState(s) {
   scene.asleep = !awake;
   scene.searching = s.state === 'searching' || s.state === 'connecting';
   if (!awake) scene.setPressed(false);
-  if (!awake && aligner.open) aligner.close();
-  $('#hint').textContent = s.state === 'searching' ? 'Натисни кнопку на кришечці, щоб вона прокинулась' : s.state === 'error' ? s.text : '';
-  $('#cap-name').textContent = s.name || 'Кришечка';
-  $('#cap-state').textContent = STATES[s.state];
-  $('#toggle').textContent = s.state === 'paused' ? 'Підключити' : 'Відключити';
+  if (!awake) stopAligning();
+  $('#hint').textContent = s.state === 'searching' ? t('wake') : s.state === 'error' ? s.text : '';
+  $('#link').dataset.state = s.state;
+  $('#cap-name').textContent = s.name || t('cap');
+  $('#cap-state').textContent = stateName(s.state);
+  $('#toggle span').textContent = t(s.state === 'paused' ? 'connect' : 'disconnect');
   $('#toggle').title = s.toggle;
   const battery = $('#battery');
   battery.hidden = s.battery == null;
   battery.classList.toggle('low', s.battery < 15);
   battery.querySelector('b').textContent = `${s.battery}%`;
-  battery.querySelector('.cells').style.setProperty('--level', s.battery ?? 0);
+  battery.querySelector('.cells i').style.width = `${s.battery ?? 0}%`;
   wake();
 }
 
 function showSettings(message) {
   config = message.config;
   problems = message.problems;
+  if (config.lang !== lang) changeLang(config.lang);
   for (const name in slots) fillSlot(name);
   $('#enabled').checked = config.enabled;
   $('#reverse').checked = config.reverse;
@@ -333,6 +354,40 @@ function showSettings(message) {
   scene.dial.enabled = config.enabled;
   wake();
 }
+
+// ---------- мова ----------
+
+// Мови беруться з файлів ui/lang/*.json, тож меню росте саме, коли з'являється новий файл.
+let langs = {};
+const langMenu = $('#lang-menu');
+const langButton = $('#lang-button');
+
+async function changeLang(code) {
+  await setLang(code);
+  $('#lang-button .now').textContent = langs[lang] ?? lang;
+  langMenu.replaceChildren(...Object.entries(langs).map(([key, name]) => {
+    const el = make('button', 'item', `<span></span>${key === lang ? ic('check') : ''}`);
+    el.firstChild.textContent = name;
+    el.setAttribute('role', 'menuitemradio');
+    el.setAttribute('aria-checked', key === lang);
+    el.addEventListener('click', () => { openLangMenu(false); if (key !== lang) send({ do: 'set', lang: key }); });
+    return el;
+  }));
+  for (const name in slots) fillSlot(name);
+  if (shown) showState(shown);
+  if (picker.open) openPicker(current);
+  if (aligning && aligning < 3) alignStep(aligning);
+}
+
+function openLangMenu(open) {
+  langMenu.hidden = !open;
+  langButton.setAttribute('aria-expanded', open);
+  if (open) langMenu.querySelector('[aria-checked=true]')?.focus();
+}
+
+langButton.addEventListener('click', () => openLangMenu(langMenu.hidden));
+document.addEventListener('pointerdown', (e) => !langMenu.hidden && !e.target.closest('.pick') && openLangMenu(false));
+document.addEventListener('keydown', (e) => e.key === 'Escape' && !langMenu.hidden && (openLangMenu(false), langButton.focus()));
 
 $('#toggle').addEventListener('click', () => send({ do: 'toggle' }));
 $('#enabled').addEventListener('change', (e) => send({ do: 'set', enabled: e.target.checked }));
@@ -416,8 +471,10 @@ function onFrame(frame) {
 }
 
 const handlers = {
-  hello(message) {
+  async hello(message) {
     words = message;
+    langs = message.langs ?? { uk: 'Українська' };
+    await changeLang(message.config.lang ?? 'uk');
     buildSlots();
     showSettings(message);
     body.classList.add('ready');

@@ -8,6 +8,7 @@ from bleak import BleakClient, BleakScanner
 from bleak.exc import BleakError
 
 from gestures import FrameParser
+from lang import tr
 
 RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e"  # сюди пишемо команди
 TX = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"  # звідси йде потік
@@ -84,7 +85,7 @@ class Link:
             while not (gone.is_set() or self._stop.is_set() or self.paused):
                 now = self._loop.time()
                 if now - last > SILENCE:
-                    raise BleakError("Кришечка мовчить, підключаюся знову")
+                    raise BleakError(tr("silent"))
                 if now >= next_battery:
                     next_battery = now + 60
                     self._on_status("connected", await self._battery(client))

@@ -1,0 +1,45 @@
+// Значки дій і кнопок однією лінією, у тому ж стилі, що й значки жестів (glyphs.js).
+const svg = (inside) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inside}</svg>`;
+const dot = (x, y, r = 1.1) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
+const speaker = '<path d="M3.5 9.6h2.9l4.3-3.7c.5-.4 1.1 0 1.1.6v11c0 .6-.6 1-1.1.6l-4.3-3.7H3.5a.6.6 0 0 1-.6-.6v-3.6c0-.3.3-.6.6-.6z"/>';
+const screen = '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/>';
+
+export const ICONS = {
+  // готові дії
+  volume_up: svg(`${speaker}<path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/>`),
+  volume_down: svg(`${speaker}<path d="M15.5 9.2a4 4 0 0 1 0 5.6"/>`),
+  mute: svg(`${speaker}<path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>`),
+  play: svg('<path d="M4.5 7.2v9.6c0 .7.8 1.1 1.4.7l6.4-4.8c.5-.4.5-1 0-1.4L5.9 6.5c-.6-.4-1.4 0-1.4.7z"/><path d="M16 6.5v11M20 6.5v11"/>'),
+  next: svg('<path d="M5 6.7v10.6c0 .7.8 1.1 1.4.7l7.4-5.3c.5-.4.5-1 0-1.4L6.4 6c-.6-.4-1.4 0-1.4.7z"/><path d="M18.5 6v12"/>'),
+  prev: svg('<g transform="matrix(-1 0 0 1 24 0)"><path d="M5 6.7v10.6c0 .7.8 1.1 1.4.7l7.4-5.3c.5-.4.5-1 0-1.4L6.4 6c-.6-.4-1.4 0-1.4.7z"/><path d="M18.5 6v12"/></g>'),
+  scroll_up: svg('<rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M9.5 14.5l2.5-2.5 2.5 2.5M12 7v2"/>'),
+  scroll_down: svg('<rect x="6.5" y="3.5" width="11" height="17" rx="5.5"/><path d="M9.5 12l2.5 2.5 2.5-2.5M12 7v2"/>'),
+  screenshot: svg('<path d="M3.5 8V5.5c0-1.1.9-2 2-2H8M16 3.5h2.5c1.1 0 2 .9 2 2V8M20.5 16v2.5c0 1.1-.9 2-2 2H16M8 20.5H5.5c-1.1 0-2-.9-2-2V16"/><circle cx="12" cy="12" r="3.2"/>'),
+  desktop: svg(`${screen}<path d="M12 7.5v5M9.7 10.4l2.3 2.3 2.3-2.3"/>`),
+  task_manager: svg('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M6 13h2.5l1.7-3.5 2.8 6.5 2-4.5 1 1.5H18"/>'),
+  alt_tab: svg('<path d="M8 3.5h10.5c1.1 0 2 .9 2 2V14"/><rect x="3.5" y="7.5" width="13" height="13" rx="2"/><path d="M3.5 11h13"/>'),
+  lock: svg(`<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>${dot(12, 15.5, 1.3)}`),
+  // кнопки й заглушки
+  plus: svg('<path d="M12 6v12M6 12h12"/>'),
+  warning: svg(`<path d="M10.3 4.6 3.4 17a2 2 0 0 0 1.7 3h13.8a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4"/>${dot(12, 16.8)}`),
+  web: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.3 2.3 3.4 5.2 3.4 8.5s-1.1 6.2-3.4 8.5c-2.3-2.3-3.4-5.2-3.4-8.5s1.1-6.2 3.4-8.5z"/>'),
+  app: svg(`<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="M4 9h16"/>${dot(7, 6.5, .8)}${dot(9.5, 6.5, .8)}`),
+  keyboard: svg(`<rect x="2.5" y="6" width="19" height="12" rx="2.5"/>${[6, 9.3, 12.6, 15.9].map((x) => dot(x + .8, 10, .9)).join('')}<path d="M8 14.5h8"/>`),
+  folder: svg('<path d="M3.5 7.5c0-.8.7-1.5 1.5-1.5h4l2 2h8c.8 0 1.5.7 1.5 1.5v8c0 .8-.7 1.5-1.5 1.5H5c-.8 0-1.5-.7-1.5-1.5z"/>'),
+  trash: svg('<path d="M4.5 7h15M9.5 7V5.2c0-.4.3-.7.7-.7h3.6c.4 0 .7.3.7.7V7M6.5 7l.8 11.6c.1.8.7 1.4 1.5 1.4h6.4c.8 0 1.4-.6 1.5-1.4L17.5 7M10.2 10.5v6M13.8 10.5v6"/>'),
+  close: svg('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),
+  search: svg('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),
+  flip: svg('<path d="M8 4v15M4.5 15.5 8 19l3.5-3.5M16 20V5M12.5 8.5 16 5l3.5 3.5"/>'),
+  align: svg(`<circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>${dot(12, 12, 1.6)}`),
+  power: svg('<path d="M12 3.5v7.5"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/>'),
+  check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
+  chevron: svg('<path d="M8 10l4 4 4-4"/>'),
+};
+
+// Готова дія (як вона записана в налаштуваннях) -> значок.
+export const PRESET_ICONS = {
+  'Гучність +': 'volume_up', 'Гучність −': 'volume_down', 'Вимкнути / увімкнути звук': 'mute', 'Пауза / відтворення': 'play',
+  'Наступний трек': 'next', 'Попередній трек': 'prev', 'Прокрутка вгору': 'scroll_up', 'Прокрутка вниз': 'scroll_down',
+  'Знімок екрана': 'screenshot', 'Показати робочий стіл': 'desktop', 'Диспетчер завдань': 'task_manager',
+  'Попереднє вікно (Alt+Tab)': 'alt_tab', "Заблокувати комп'ютер": 'lock',
+};

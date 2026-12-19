@@ -9,24 +9,32 @@
 <canvas id="scene"></canvas>
 
 <main id="grid">
-  <section id="stage" aria-label="Кришечка">
+  <section id="stage" data-t-label="stage">
     <p id="hint" role="status"></p>
-    <button id="flip" class="quiet" title="Якщо модель показано догори дном"><i class="ic">&#xE8AB;</i>Перегорнути</button>
-    <button id="align" class="quiet"><i class="ic">&#xE7AD;</i>Вирівняти</button>
+    <button id="flip" class="quiet" data-t-title="flip_title"><span data-icon="flip"></span><span data-t="flip">Перегорнути</span></button>
+    <button id="align" class="quiet" data-t-title="align_title"><span data-icon="align"></span><span data-t="align">Вирівняти</span></button>
   </section>
 
   <section id="link" class="tile">
-    <h2 id="cap-name">Кришечка</h2>
-    <p id="cap-state"></p>
-    <div id="battery" hidden><span class="cells"></span><b></b></div>
-    <button id="toggle" class="quiet"></button>
+    <div class="info">
+      <p class="state"><span class="led"></span><span id="cap-state"></span></p>
+      <h2 id="cap-name">Кришечка</h2>
+      <div id="battery" hidden><span class="cells"><i></i></span><b></b></div>
+    </div>
+    <button id="toggle" class="quiet"><span data-icon="power"></span><span></span></button>
   </section>
 
   <section id="settings" class="tile">
-    <label class="row"><span>Керування</span><input id="enabled" type="checkbox" role="switch"></label>
-    <label class="row"><span>Ліво ⇄ право</span><input id="reverse" type="checkbox" role="switch"></label>
-    <div class="row" title="Через скільки градусів спрацьовує поворот"><span>Крок</span>
-      <span class="stepper"><button id="less" aria-label="Менший крок">−</button><output id="step"></output><button id="more" aria-label="Більший крок">+</button></span>
+    <label class="row"><span data-t="enabled">Керування</span><input id="enabled" type="checkbox" role="switch"></label>
+    <label class="row"><span data-t="reverse">Ліво ⇄ право</span><input id="reverse" type="checkbox" role="switch"></label>
+    <div class="row" data-t-title="step_title"><span data-t="step">Крок</span>
+      <span class="stepper"><button id="less" data-t-label="less">−</button><output id="step"></output><button id="more" data-t-label="more">+</button></span>
+    </div>
+    <div class="row"><span data-t="lang">Мова</span>
+      <div class="pick">
+        <button id="lang-button" aria-haspopup="menu" aria-expanded="false"><span data-icon="web"></span><span class="now"></span><span data-icon="chevron"></span></button>
+        <div id="lang-menu" class="menu" role="menu" hidden></div>
+      </div>
     </div>
   </section>
 </main>
@@ -37,24 +45,29 @@
   <header>
     <span id="picker-glyph"></span>
     <h2 id="picker-title"></h2>
-    <button id="picker-close" class="quiet icon" aria-label="Закрити"><i class="ic">&#xE711;</i></button>
+    <button id="picker-close" class="quiet icon" data-t-label="close"><span data-icon="close"></span></button>
   </header>
   <div class="search">
-    <i class="ic">&#xE721;</i>
-    <input id="query" type="text" placeholder="Дія, програма, посилання або ctrl+shift+m" spellcheck="false" autocomplete="off">
+    <span data-icon="search"></span>
+    <input id="query" type="text" data-t-hint="search" spellcheck="false" autocomplete="off">
   </div>
   <div class="tools">
-    <button id="record"><i class="ic">&#xE765;</i><span>Записати клавіші</span></button>
-    <button id="file"><i class="ic">&#xE8E5;</i><span>Вибрати файл</span></button>
-    <button id="clear"><i class="ic">&#xE74D;</i><span>Очистити слот</span></button>
+    <button id="record"><span data-icon="keyboard"></span><span data-t="record">Записати клавіші</span></button>
+    <button id="file"><span data-icon="folder"></span><span data-t="file">Вибрати файл</span></button>
+    <button id="clear"><span data-icon="trash"></span><span data-t="clear">Очистити слот</span></button>
   </div>
   <div id="list" tabindex="-1"></div>
 </dialog>
 
 <dialog id="aligner">
-  <h2></h2>
-  <p></p>
-  <div class="tools"><button class="main"></button><button class="cancel">Скасувати</button></div>
+  <div class="art"></div>
+  <div class="text">
+    <div class="dots"><i></i><i></i></div>
+    <h2></h2>
+    <p></p>
+    <div class="meter"><i></i></div>
+    <div class="tools"><button class="cancel" data-t="cancel">Скасувати</button><button class="main"></button></div>
+  </div>
 </dialog>
 
 <script type="module" src="main.js"></script>

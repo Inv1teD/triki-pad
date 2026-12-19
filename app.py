@@ -16,23 +16,16 @@ from pathlib import Path
 
 from actions import CHOOSE, NOTHING, PRESETS, RUN, Sender, parse
 from gestures import GESTURES, Recognizer
+from lang import LANGS, NAMES, set_lang, tr
 
 CONFIG = Path(os.environ.get("APPDATA") or Path.home() / ".config") / "TrikiPad" / "config.json"
 DEFAULTS = {
-    "enabled": True, "step": 15, "reverse": False, "up_sign": 1,
+    "enabled": True, "step": 15, "reverse": False, "up_sign": 1, "lang": "uk",
     "mount": 0.0,  # на скільки градусів літера Т повернута відносно осей датчика, лише для 3D-моделі
     "actions": {"click": "F13", "rot_right_held": "Гучність +", "rot_left_held": "Гучність −"},
     "apps": {},  # вибрані програми: назва -> що запускати
     "caps": {},  # ім'я кришечки -> її up_sign і mount: датчик у кожній може стояти по-своєму
 }
-STATUS = {
-    "searching": "Шукаю кришечку… Натисни на ній кнопку",
-    "connecting": "Підключаюся…",
-    "connected": "Підключено",
-    "error": "Помилка Bluetooth",
-    "paused": "Відключено вручну",
-}
-TOGGLE = {False: "Відключити кришечку", True: "Підключити кришечку"}  # чи відключено -> напис на кнопці
 
 
 def load_config(path: Path) -> dict:
@@ -116,7 +109,7 @@ class App:
     def _from_window(self, message: dict) -> None:
         do = message.get("do")
         if do == "ready":
-            self._tell({"type": "hello", "gestures": GESTURES, "nothing": NOTHING, "run": RUN,
+            self._tell({"type": "hello", "gestures": GESTURES, "nothing": NOTHING, "run": RUN, "langs": NAMES,
                         "presets": [p for p in PRESETS if p not in (NOTHING, CHOOSE)], **self._settings()})
             self._show_state()
         elif do == "toggle":
@@ -129,8 +122,10 @@ class App:
             self.config["actions"][message["gesture"]] = value.strip() or NOTHING
             self._changed()
         elif do == "set":
-            for key in {"enabled", "reverse", "step", "mount"} & set(message):
+            for key in {"enabled", "reverse", "step", "mount", "lang"} & set(message):
                 self.config[key] = type(DEFAULTS[key])(message[key])
+            if self.config["lang"] not in LANGS:
+                self.config["lang"] = DEFAULTS["lang"]
             self._changed()
         elif do in ("upright", "flip"):  # кришечка зараз лежить літерою догори / модель показано навпаки
             z = self.last_z if do == "upright" else -self.config["up_sign"]
@@ -163,10 +158,12 @@ class App:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self.config, ensure_ascii=False, indent=2), "utf-8")
         except OSError as e:
-            self._tell({"type": "note", "text": f"Не вдалося зберегти налаштування: {e}"})
+            self._tell({"type": "note", "text": tr("no_save", e)})
         self._tell({"type": "settings", **self._settings()})
+        self._show_state()  # мова могла змінитися
 
     def _apply(self) -> None:
+        set_lang(self.config["lang"])
         keys, self.problems = {}, {}
         for name in GESTURES:
             try:
@@ -193,11 +190,12 @@ class App:
             state, details = ("paused", "") if paused else ("searching", "")
         connected = state == "connected"
         battery = int(details[:-1]) if connected and details else None
-        text = STATUS[state] + (f": {details}" if details and not connected else "")
-        self._tell({"type": "state", "state": state, "text": text, "toggle": TOGGLE[paused],
+        text = tr(state) + (f": {details}" if details and not connected else "")
+        toggle = tr("resume" if paused else "pause")
+        self._tell({"type": "state", "state": state, "text": text, "toggle": toggle,
                     "name": self.link.name if connected else "", "battery": battery})
         if self.tray:
-            self.tray.show(connected, battery, text, TOGGLE[paused])
+            self.tray.show(connected, battery, text, toggle)
 
 
 class Window:

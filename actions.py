@@ -12,6 +12,8 @@ import threading
 import time
 from ctypes import Structure, Union, c_int32, c_size_t, c_uint16, c_uint32
 
+from lang import tr
+
 # Готові дії у списку: назва -> клавіші. Замість них у полі можна написати свою комбінацію.
 NOTHING = "— нічого —"
 CHOOSE = "Запустити програму…"  # відкриває вікно вибору, сам по собі нічого не робить
@@ -63,7 +65,7 @@ def parse(text: str, apps: dict | None = None) -> tuple:
     if text.startswith(RUN):
         name = text[len(RUN):]
         if not (target := (apps or {}).get(name)):
-            raise ValueError(f"Не знаю програми «{name}», вибери її через «{CHOOSE}»")
+            raise ValueError(tr("no_app", name))
         return ("run", target)
     if re.match(r'"?([a-zA-Z]:\\|[a-zA-Z][\w.-]+://)', text):
         return ("run", text.strip('"'))
@@ -75,7 +77,7 @@ def parse(text: str, apps: dict | None = None) -> tuple:
     keys = []
     for name in (part.strip() for part in text.split("+")):
         if name not in VK:
-            raise ValueError(f"Не знаю клавіші «{name}»")
+            raise ValueError(tr("no_key", name))
         keys.append(VK[name])
     return tuple(keys)
 
@@ -116,7 +118,7 @@ class WindowsKeys:
 
     def _send(self, item: INPUT) -> None:
         if self._user32.SendInput(1, ctypes.byref(item), ctypes.sizeof(INPUT)) != 1:
-            raise OSError(f"Windows не прийняла натискання (помилка {ctypes.get_last_error()})")
+            raise OSError(tr("rejected", ctypes.get_last_error()))
 
     def key(self, vk: int, down: bool) -> None:
         flags = (0x1 if vk in EXTENDED else 0) | (0 if down else 0x2)
@@ -137,7 +139,7 @@ class WindowsKeys:
         try:
             os.startfile(target)
         except OSError as e:
-            raise OSError(f"Не вдалося запустити {target}: {e.strerror}") from e
+            raise OSError(tr("no_run", target, e.strerror)) from e
 
 
 class NoKeys:

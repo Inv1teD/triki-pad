@@ -6,6 +6,8 @@ import math
 import pystray
 from PIL import Image, ImageDraw
 
+from lang import tr
+
 LEVELS = (10, 25, 50, 75, 90)  # межі стадій заряду, %
 LIGHT, GREY, DARK = "#f2f2f2", "#8a8a8a", "#2b2b2b"  # без кольорів, щоб не відволікала
 SIZE = 32     # Windows сама зменшує до розміру панелі завдань
@@ -47,9 +49,9 @@ def draw(connected: bool, battery: int | None) -> Image.Image:
 
 def tooltip(connected: bool, battery: int | None, details: str) -> str:
     if connected:
-        lines = ["Кришечку підключено", f"Заряд: {'невідомо' if battery is None else f'{battery}%'}"]
+        lines = [tr("tip_on"), tr("charge", tr("unknown") if battery is None else f"{battery}%")]
     else:
-        lines = ["Кришечку не підключено", details]
+        lines = [tr("tip_off"), details]
     return "\n".join(["Triki Pad", *lines])[:127]  # більше Windows не показує
 
 
@@ -60,14 +62,14 @@ class Tray:
         self._shown = (False, None, "")
         self._toggle = ""  # напис дає вікно, щоб він збігався з кнопкою
         self._icon = pystray.Icon("TrikiPad", draw(False, None), tooltip(*self._shown), pystray.Menu(
-            pystray.MenuItem("Відкрити Triki Pad", lambda: on_open(), default=True),
+            pystray.MenuItem(lambda _: tr("open"), lambda: on_open(), default=True),
             pystray.MenuItem(lambda _: self._toggle, lambda: on_toggle()),
-            pystray.MenuItem("Вийти", lambda: on_quit())))
+            pystray.MenuItem(lambda _: tr("quit"), lambda: on_quit())))
         self._icon.run_detached()
 
     def show(self, connected: bool, battery: int | None, details: str, toggle: str) -> None:
         new = (connected, battery, details)
-        if new != self._shown:
+        if new != self._shown or toggle != self._toggle:
             if new[:2] != self._shown[:2]:
                 self._icon.icon = draw(connected, battery)
             self._icon.title = tooltip(*new)
