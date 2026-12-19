@@ -93,7 +93,7 @@ opened in the program folder:
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\pythonw app.py
+.venv\Scripts\pythonw src\app.py
 ```
 
 There is no `.exe` on purpose: Smart App Control blocks unsigned executables unpredictably,
@@ -176,14 +176,14 @@ goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`.
 | A game ignores the keys | The game runs as administrator; run Triki Pad as administrator too. |
 | Reconnecting takes a while after a crash | Give it up to half a minute: the cap needs time to notice the old link is gone. |
 
-There's a much longer FAQ, with everything learned from real caps, in [FAQ.md](FAQ.md)
+There's a much longer FAQ, with everything learned from real caps, in [docs/FAQ.md](docs/FAQ.md)
 (in Ukrainian).
 
 ## Languages
 
 Pick the language in the bottom-right tile. The tray menu follows the window.
 
-Every language is one file in [`ui/lang/`](ui/lang). To add one:
+Every language is one file in [`src/ui/lang/`](src/ui/lang). To add one:
 
 1. Copy `en.json` to a file named after the language code, e.g. `pl.json`.
 2. Set `"name"` to the language's own name (`"Polski"`) and translate the values.
@@ -199,7 +199,15 @@ process turns that into gestures and sends keys with `SendInput`. The window is 
 WebView2 process that only exists while it's open; it talks to the background part through
 stdin/stdout, so nothing listens on the network.
 
-| File | What it does |
+```
+start.bat, Triki Pad.pyw   start it (with or without the window)
+src/                       the program
+  ui/                      the window's page and its translations (ui/lang)
+tests/                     unit tests
+docs/                      FAQ, banner and screenshots
+```
+
+| In `src/` | What it does |
 |---|---|
 | `app.py` | Background part: settings, profiles, state, starts the window |
 | `link.py` | Bluetooth LE ([bleak](https://github.com/hbldh/bleak)) |
@@ -239,7 +247,7 @@ and maybe send a fix. It'll probably be vibe-coded too.
 
 ## License
 
-[MIT](LICENSE). three.js is included under its own MIT license ([ui/three.LICENSE](ui/three.LICENSE)).
+[MIT](LICENSE). three.js is included under its own MIT license ([src/ui/three.LICENSE](src/ui/three.LICENSE)).
 
 Triki Pad is an independent fan project. It is not affiliated with, endorsed by or connected to
 Żabka. "Żabka", "Żappka" and "Triki" are names of their respective owners.

@@ -16,7 +16,7 @@ if errorlevel 1 goto failed
 copy /y requirements.txt .venv\ready >nul
 
 :run
-start "" .venv\Scripts\pythonw.exe app.py
+start "" .venv\Scripts\pythonw.exe src\app.py
 exit /b 0
 
 :nopython
