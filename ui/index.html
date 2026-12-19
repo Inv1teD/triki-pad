@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Triki Pad</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="asleep">
+<canvas id="scene"></canvas>
+
+<main id="grid">
+  <section id="stage" aria-label="Кришечка">
+    <p id="hint" role="status"></p>
+    <button id="flip" class="quiet" title="Якщо модель показано догори дном"><i class="ic">&#xE8AB;</i>Перегорнути</button>
+    <button id="align" class="quiet"><i class="ic">&#xE7AD;</i>Вирівняти</button>
+  </section>
+
+  <section id="link" class="tile">
+    <h2 id="cap-name">Кришечка</h2>
+    <p id="cap-state"></p>
+    <div id="battery" hidden><span class="cells"></span><b></b></div>
+    <button id="toggle" class="quiet"></button>
+  </section>
+
+  <section id="settings" class="tile">
+    <label class="row"><span>Керування</span><input id="enabled" type="checkbox" role="switch"></label>
+    <label class="row"><span>Ліво ⇄ право</span><input id="reverse" type="checkbox" role="switch"></label>
+    <div class="row" title="Через скільки градусів спрацьовує поворот"><span>Крок</span>
+      <span class="stepper"><button id="less" aria-label="Менший крок">−</button><output id="step"></output><button id="more" aria-label="Більший крок">+</button></span>
+    </div>
+  </section>
+</main>
+
+<div id="note" role="alert"></div>
+
+<dialog id="picker">
+  <header>
+    <span id="picker-glyph"></span>
+    <h2 id="picker-title"></h2>
+    <button id="picker-close" class="quiet icon" aria-label="Закрити"><i class="ic">&#xE711;</i></button>
+  </header>
+  <div class="search">
+    <i class="ic">&#xE721;</i>
+    <input id="query" type="text" placeholder="Дія, програма, посилання або ctrl+shift+m" spellcheck="false" autocomplete="off">
+  </div>
+  <div class="tools">
+    <button id="record"><i class="ic">&#xE765;</i><span>Записати клавіші</span></button>
+    <button id="file"><i class="ic">&#xE8E5;</i><span>Вибрати файл</span></button>
+    <button id="clear"><i class="ic">&#xE74D;</i><span>Очистити слот</span></button>
+  </div>
+  <div id="list" tabindex="-1"></div>
+</dialog>
+
+<dialog id="aligner">
+  <h2></h2>
+  <p></p>
+  <div class="tools"><button class="main"></button><button class="cancel">Скасувати</button></div>
+</dialog>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
