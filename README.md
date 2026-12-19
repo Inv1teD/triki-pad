@@ -73,6 +73,10 @@ The turn **step** (how many degrees make one step) is adjustable from 5Â° to 90Â
 
 ## Getting started
 
+> **No Python?** [Releases](https://github.com/Inv1teD/triki-pad/releases) has a single
+> `Triki Pad.exe` from the new Rust version ([`rust/`](rust/README.md)): download, unpack, run.
+> It's newer and less tested than the Python app below.
+
 **You need:** Windows 10 or 11 with Bluetooth (tested on 11), a Triki cap, and
 [Python 3.11 or newer](https://www.python.org/downloads/) (tested on 3.12).
 

@@ -47,8 +47,14 @@ Verified on macOS (Apple Silicon):
   window stops presenting and the Metal driver releases its per-window pool: GPU memory 264 → 48 MB
   about 10 s later (`footprint`, "Owned physical footprint (unmapped) (graphics)").
 
+Verified on Windows 11 (x64, MSVC):
+- `packaging\windows\build.ps1` builds a single 12 MB `Triki Pad.exe`; it connects to a real cap over
+  Bluetooth, reads the existing `%APPDATA%\TrikiPad\config.json` and draws the window and the 3D cap.
+- 120 of 121 tests pass; `pointer_matches_python` differs from the Python trace in the 15th digit
+  (Windows `sin`/`cos` round differently from macOS), which does not change behaviour.
+
 Not verified yet:
-- Bluetooth with a real cap (the permission prompt was not answered).
+- Bluetooth with a real cap on macOS (the permission prompt was not answered).
 - Real key presses, media keys, mouse movement and scroll direction on macOS; menu bar menu clicks.
 - Keyboard backlight on a real NuPhy Air75 V3 or IQUNIX MQ80.
-- Anything running on Windows.
+- Key presses, media keys and launching programs on Windows with a real cap.

@@ -1,0 +1,3 @@
+# Вшити рантайм C у exe: інакше на Windows без Visual C++ Redistributable він не запуститься (немає VCRUNTIME140.dll).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

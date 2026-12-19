@@ -73,9 +73,15 @@ pub fn fonts() -> FontDefinitions {
         add(&mut defs, "system-bold", data);
         bold_list.push("system-bold".into());
     }
-    if cfg!(target_os = "macos")
-        && let Some(data) = read("/System/Library/Fonts/Supplemental/Arial Unicode.ttf")
-    {
+    // Запасний шрифт для стрілок і значків (⇄ тощо), яких немає в основному.
+    let symbols_path = if cfg!(target_os = "macos") {
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf"
+    } else if cfg!(target_os = "windows") {
+        "C:\\Windows\\Fonts\\seguisym.ttf"
+    } else {
+        ""
+    };
+    if let Some(data) = read(symbols_path) {
         add(&mut defs, "symbols", data);
         proportional.push("symbols".into());
     }
