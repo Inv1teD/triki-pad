@@ -181,12 +181,22 @@ cap. It works while the app is open on the phone. It isn't in the App Store: you
 | Tap / double tap | Click / double click |
 | Tap with two fingers | Right click |
 | Slide two fingers | Scroll, with inertia |
+| Hold a finger still for half a second | Press and hold the button, until you lift |
 | Tap, then touch again and slide | Drag |
+| Three or four fingers up / down | Mission Control / windows of the app |
+| Three or four fingers left / right | Next / previous desktop |
+| Pinch / spread three or more fingers | Apps / show the desktop |
+| Two fingers in from the right edge | Notification Center |
 | **Done** | Back to gestures |
 
-It follows the phone when you turn it sideways, even flat on the table. The first time, the computer shows a
-six-digit code: allow the phone only if it shows the same one. The approval is remembered in `phones.json`
-next to the settings. Pointer speed is under the phone in the window.
+On Windows the same swipes open Task View, switch virtual desktops, open Start, show the desktop and open
+notifications. The trackpad follows the phone when you turn it sideways, even flat on the table. Pointer speed
+is under the phone in the window.
+
+**First connection.** The computer and the phone show a six-digit code. Allow the connection on both, and only
+if the codes match. Both remember it, and everything between them is encrypted. To forget the phones, quit
+Triki Pad and delete `phones.json` next to the settings. Versions before 2.2.0 don't connect to the new app, so
+update both.
 
 On the phone the double tap always means the trackpad; the action in that slot stays for the cap.
 
