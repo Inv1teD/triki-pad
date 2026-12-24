@@ -11,6 +11,7 @@ use crossbeam_channel::unbounded;
 use triki_core::actions::Sender as Keys;
 use triki_core::app::{App, Inbox};
 use triki_core::mouse::Pointer;
+use triki_core::trackpad::Trackpad;
 
 fn main() {
     if std::env::args().any(|a| a == "--window") {
@@ -38,7 +39,11 @@ fn background() -> Result<(), String> {
     let event_loop = tray::event_loop()?;
     let tray_handle = tray::handle(&event_loop);
     let link_handle = link::LinkHandle::default();
-    let mut link = link::Link::start(&link_handle, inbox.clone());
+    let mut link = link::Link::start(
+        &link_handle,
+        inbox.clone(),
+        triki_platform::config_dir().join("computer.key"),
+    );
 
     let notes = inbox.clone();
     let keys = Keys::new(
@@ -48,6 +53,8 @@ fn background() -> Result<(), String> {
         }),
     );
     let pointer = Pointer::new(Box::new(triki_platform::SystemMouse::new()));
+    let trackpad = Trackpad::new(Box::new(triki_platform::SystemMouse::new()));
+    trackpad.set_natural(triki_platform::natural_scroll());
     let config: PathBuf = triki_platform::config_dir().join("config.json");
     let app = App::new(
         config,
@@ -57,7 +64,8 @@ fn background() -> Result<(), String> {
         pointer,
         Some(Box::new(tray_handle.clone())),
         Some(Box::new(window_port::Window::new(inbox.clone()))),
-    );
+    )
+    .with_trackpad(trackpad);
     if !std::env::args().any(|a| a == "--tray") {
         let _ = inbox.send(Inbox::Show);
     }

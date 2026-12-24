@@ -11,11 +11,12 @@ use objc2_core_graphics::{
     CGDirectDisplayID, CGDisplayBounds, CGEvent, CGEventField, CGEventFlags, CGEventTapLocation,
     CGEventType, CGGetActiveDisplayList, CGMouseButton, CGScrollEventUnit,
 };
-use objc2_foundation::{NSBundle, NSPoint, NSRect, NSSize, NSString, NSURL};
+use objc2_foundation::{NSBundle, NSPoint, NSRect, NSSize, NSString, NSURL, NSUserDefaults};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
+use triki_core::mouse::ScrollPhase;
 
 const TAP: CGEventTapLocation = CGEventTapLocation::HIDEventTap;
 const LINES_PER_PRESS: i32 = 3;
@@ -69,6 +70,24 @@ pub fn input_allowed(prompt: bool) -> bool {
     let options = CFDictionary::<CFString, CFBoolean>::from_slices(&[key], &[value]);
     // SAFETY: словник має ключ і значення типів, яких чекає AXIsProcessTrustedWithOptions.
     unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) }
+}
+
+pub fn natural_scroll() -> bool {
+    let key = NSString::from_str("com.apple.swipescrolldirection");
+    let defaults = NSUserDefaults::standardUserDefaults();
+    defaults.objectForKey(&key).is_none() || defaults.boolForKey(&key)
+}
+
+const FRESH: Duration = Duration::from_millis(60);
+static POSTED: Mutex<Option<(Instant, CGPoint)>> = Mutex::new(None);
+
+// macOS оновлює положення курсора із запізненням, і рух поспіль губив би пікселі.
+fn pointer_position() -> CGPoint {
+    let posted = POSTED.lock().ok().and_then(|p| *p);
+    match posted {
+        Some((when, at)) if when.elapsed() < FRESH => at,
+        _ => current_position(),
+    }
 }
 
 fn current_position() -> CGPoint {
@@ -162,7 +181,7 @@ static CLICKS: Mutex<Clicks> = Mutex::new(Clicks {
 });
 
 fn click(button: Button, down: bool) -> Result<(), String> {
-    let at = current_position();
+    let at = pointer_position();
     let state = if down {
         let mut clicks = CLICKS
             .lock()
@@ -180,7 +199,7 @@ fn click(button: Button, down: bool) -> Result<(), String> {
 }
 
 fn move_by(dx: i32, dy: i32) {
-    let now = current_position();
+    let now = pointer_position();
     let rects: Vec<_> = displays()
         .iter()
         .map(|r| (r.origin.x, r.origin.y, r.size.width, r.size.height))
@@ -191,6 +210,9 @@ fn move_by(dx: i32, dy: i32) {
     } else {
         clamp_to_displays(target, &rects)
     };
+    if let Ok(mut posted) = POSTED.lock() {
+        *posted = Some((Instant::now(), CGPoint { x, y }));
+    }
     let held = HELD.load(Ordering::SeqCst);
     let (kind, button) = if held & LEFT != 0 {
         (CGEventType::LeftMouseDragged, Button::Left)
@@ -208,6 +230,28 @@ fn move_by(dx: i32, dy: i32) {
         None,
         Some((i64::from(dx), i64::from(dy))),
     );
+}
+
+fn scroll(dx: i32, dy: i32, phase: ScrollPhase) {
+    let event = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Pixel, 2, dy, dx, 0);
+    let (finger, momentum) = match phase {
+        ScrollPhase::Began => (1, 0),
+        ScrollPhase::Changed => (2, 0),
+        ScrollPhase::Ended => (4, 0),
+        ScrollPhase::MomentumBegan => (0, 1),
+        ScrollPhase::MomentumChanged => (0, 2),
+        ScrollPhase::MomentumEnded => (0, 3),
+    };
+    if let Some(event) = &event {
+        for (field, value) in [
+            (CGEventField::ScrollWheelEventIsContinuous, 1),
+            (CGEventField::ScrollWheelEventScrollPhase, finger),
+            (CGEventField::ScrollWheelEventMomentumPhase, momentum),
+        ] {
+            CGEvent::set_integer_value_field(Some(event), field, value);
+        }
+    }
+    let _ = post(event);
 }
 
 fn wheel(delta: i32, sideways: bool) {
@@ -482,6 +526,17 @@ impl SystemMouse {
 
     pub fn wheel(&mut self, delta: i32, sideways: bool) {
         wheel(delta, sideways);
+    }
+
+    pub fn grab(&mut self) {
+        if let Ok(mut clicks) = CLICKS.lock() {
+            clicks.last = None;
+        }
+        let _ = click(Button::Left, true);
+    }
+
+    pub fn scroll(&mut self, dx: i32, dy: i32, phase: ScrollPhase) {
+        scroll(dx, dy, phase);
     }
 }
 

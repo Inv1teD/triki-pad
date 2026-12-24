@@ -89,6 +89,7 @@ impl Aligner {
 }
 
 const LIFT: f64 = 0.3;
+const TRUST_WAIT: f64 = 0.7;
 
 enum Pick {
     Value(String),
@@ -180,7 +181,8 @@ fn record(ctx: &Context) -> Option<String> {
 fn backdrop(ctx: &Context, id: &str, alpha: f32) -> Response {
     let screen = ctx.content_rect();
     Area::new(Id::unique(id))
-        .order(Order::Foreground)
+        // egui піднімає натиснутий шар у межах його Order, тож затемнення має бути нижче за вікно.
+        .order(Order::Middle)
         .fixed_pos(screen.min)
         .movable(false)
         .show(ctx, |ui| {
@@ -253,6 +255,7 @@ impl App {
         self.renamer_ui(ctx, now, &mut ev);
         self.aligner_ui(ctx, now, &mut ev);
         self.lang_menu_ui(ctx, &mut ev);
+        self.trust_ui(ctx, &mut ev);
         ev
     }
 
@@ -696,6 +699,80 @@ impl App {
 
     fn picture_small(&self, ui: &Ui, rect: Rect, target: Option<&str>) {
         self.picture(ui, rect, target, 8.0);
+    }
+
+    fn trust_ui(&mut self, ctx: &Context, ev: &mut Vec<Ev>) {
+        let Some(code) = self.trust.clone() else {
+            return;
+        };
+        let screen = ctx.content_rect();
+        let rect = Rect::from_center_size(screen.center(), vec2(440.0, 264.0));
+        backdrop(ctx, "trust-back", 1.0);
+        let now = ctx.input(|i| i.time);
+        let armed = now - *self.trust_at.get_or_insert(now) > TRUST_WAIT;
+        let mut answer = ctx
+            .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+            .then_some(false);
+        Area::new(Id::unique("trust"))
+            .order(Order::Foreground)
+            .fixed_pos(rect.min)
+            .movable(false)
+            .show(ctx, |ui| {
+                ui.allocate_rect(rect, Sense::click());
+                frame(ui, rect, 20.0, 1.0);
+                let p = ui.painter().clone();
+                let left = rect.left() + 22.0;
+                let title = pos2(left, rect.top() + 22.0);
+                text_at(
+                    &p,
+                    title,
+                    Align2::LEFT_TOP,
+                    &self.t("trust_title"),
+                    bold(18.0),
+                    INK,
+                );
+                let g = crate::draw::wrapped(
+                    &p,
+                    &self.t("trust_text"),
+                    regular(13.5),
+                    DIM,
+                    rect.width() - 44.0,
+                    3,
+                    false,
+                );
+                p.galley(pos2(left, rect.top() + 54.0), g, DIM);
+                text_at(
+                    &p,
+                    pos2(rect.center().x, rect.top() + 154.0),
+                    Align2::CENTER_CENTER,
+                    &format!("{} {}", &code[..code.len() / 2], &code[code.len() / 2..]),
+                    bold(38.0),
+                    LED,
+                );
+                let size = vec2((rect.width() - 52.0) / 2.0, 38.0);
+                let no = Rect::from_min_size(pos2(left, rect.bottom() - 60.0), size);
+                let yes = no.translate(vec2(size.x + 8.0, 0.0));
+                let label = self.t("trust_no");
+                let mut pill = Pill::quiet(&label, None);
+                pill.radius = 10.0;
+                if pill.draw(ui, no, "trust-no", 13.0).clicked() {
+                    answer = Some(false);
+                }
+                let label = self.t("trust_yes");
+                let mut pill = Pill::quiet(&label, None);
+                pill.fill = INK;
+                pill.fill_hover = Color32::WHITE;
+                pill.text = Color32::from_rgb(0x11, 0x13, 0x15);
+                pill.strong = true;
+                pill.radius = 10.0;
+                if pill.draw(ui, yes, "trust-yes", 13.0).clicked() && armed {
+                    answer = Some(true);
+                }
+            });
+        if let Some(on) = answer {
+            self.trust = None;
+            ev.push(Ev::Send(json!({"do": "trust", "on": on, "code": code})));
+        }
     }
 
     fn renamer_ui(&mut self, ctx: &Context, now: f64, ev: &mut Vec<Ev>) {
@@ -1220,4 +1297,53 @@ fn scale_about(rect: Rect, about: Pos2, k: f32) -> Rect {
         about + (rect.min - about) * k,
         about + (rect.max - about) * k,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui_kittest::Harness;
+
+    #[test]
+    fn dialog_stays_above_the_backdrop_after_a_click_outside() {
+        let mut harness = Harness::builder()
+            .with_size(vec2(800.0, 600.0))
+            .build_ui_state(
+                |ui, open: &mut bool| {
+                    if !*open {
+                        return;
+                    }
+                    let ctx = ui.ctx().clone();
+                    if backdrop(&ctx, "test-back", 1.0).clicked() {
+                        *open = false;
+                    }
+                    Area::new(Id::unique("test-dialog"))
+                        .order(Order::Foreground)
+                        .fixed_pos(pos2(300.0, 200.0))
+                        .movable(false)
+                        .show(&ctx, |ui| ui.allocate_space(vec2(200.0, 200.0)));
+                },
+                true,
+            );
+        let dialog = egui::LayerId::new(Order::Foreground, Id::unique("test-dialog"));
+        let top = |h: &Harness<bool>| h.ctx.layer_id_at(pos2(400.0, 300.0));
+        harness.run();
+        assert_eq!(top(&harness), Some(dialog));
+
+        harness.hover_at(pos2(50.0, 50.0));
+        for pressed in [true, false] {
+            harness.event(egui::Event::PointerButton {
+                pos: pos2(50.0, 50.0),
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            harness.run();
+        }
+        assert!(!*harness.state(), "a click outside closes the dialog");
+
+        *harness.state_mut() = true;
+        harness.run();
+        assert_eq!(top(&harness), Some(dialog));
+    }
 }

@@ -6,3 +6,5 @@ pub mod keys;
 pub mod lang;
 pub mod mouse;
 pub mod pymath;
+pub mod trackpad;
+pub mod trust;

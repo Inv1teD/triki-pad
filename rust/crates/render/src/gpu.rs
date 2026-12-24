@@ -1,6 +1,7 @@
 use crate::dial::COUNT;
 use crate::env;
 use crate::geometry::{self, Mesh, PartVertex, Vertex};
+use crate::phone;
 use crate::textures::{self, MipImage};
 use bytemuck::{Pod, Zeroable};
 use egui_wgpu::wgpu;
@@ -40,11 +41,20 @@ pub struct FrameUniform {
     pub part_b: [[f32; 4]; 8],
     pub pins: [[f32; 4]; COUNT],
     pub ring: [[f32; 4]; COUNT],
+    pub model_phone: [[f32; 4]; 4],
+    pub nrm_phone: [[f32; 4]; 3],
+    pub foot_at: [f32; 4],
+    pub foot_size: [f32; 4],
+    pub scr: [f32; 4],
+    pub scr2: [f32; 4],
+    pub scr3: [f32; 4],
+    pub scr4: [f32; 4],
 }
 
 pub struct FrameData {
     pub uniform: FrameUniform,
     pub flare_first: bool,
+    pub phone: bool,
 }
 
 impl Default for FrameData {
@@ -52,6 +62,7 @@ impl Default for FrameData {
         Self {
             uniform: FrameUniform::zeroed(),
             flare_first: false,
+            phone: false,
         }
     }
 }
@@ -88,11 +99,15 @@ pub struct Gpu {
     p_glass_back: wgpu::RenderPipeline,
     p_glass_front: wgpu::RenderPipeline,
     p_flare: wgpu::RenderPipeline,
+    p_phone: wgpu::RenderPipeline,
+    p_foot: wgpu::RenderPipeline,
+    p_spill: wgpu::RenderPipeline,
     p_blit: wgpu::RenderPipeline,
     shell: Buffers,
     pin: Buffers,
     parts: Buffers,
     glass: Buffers,
+    phone: Buffers,
     targets: Option<Targets>,
     _env: env::Env,
     _textures: Vec<wgpu::Texture>,
@@ -207,7 +222,10 @@ impl Gpu {
         let env = env::bake(device, queue);
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("triki_scene"),
-            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(include_str!("shaders/scene.wgsl"))),
+            source: wgpu::ShaderSource::Wgsl(Cow::Borrowed(concat!(
+                include_str!("shaders/scene.wgsl"),
+                include_str!("shaders/phone.wgsl")
+            ))),
         });
         let blit_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("triki_blit"),
@@ -563,6 +581,28 @@ impl Gpu {
             true,
         );
 
+        let p_phone = make(
+            &layout_plain,
+            pipe("vs_phone", "fs_phone", &vb_part, None, true, None),
+            &module,
+            COLOR,
+            true,
+        );
+        let p_foot = make(
+            &layout_plain,
+            pipe("vs_foot", "fs_foot", none, alpha, false, None),
+            &module,
+            COLOR,
+            true,
+        );
+        let p_spill = make(
+            &layout_plain,
+            pipe("vs_spill", "fs_spill", none, additive, false, None),
+            &module,
+            COLOR,
+            true,
+        );
+
         let blit_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("triki_blit"),
             entries: &[
@@ -612,11 +652,15 @@ impl Gpu {
             p_glass_back,
             p_glass_front,
             p_flare,
+            p_phone,
+            p_foot,
+            p_spill,
             p_blit,
             shell: buffers(device, &geometry::shell(), "triki_shell"),
             pin: buffers(device, &geometry::pin(), "triki_pin"),
             parts: buffers(device, &geometry::parts(), "triki_parts"),
             glass: buffers(device, &glass_mesh(), "triki_glass"),
+            phone: buffers(device, &phone::mesh(), "triki_phone"),
             targets: None,
             _env: env,
             _textures: vec![mask, bump, board],
@@ -730,6 +774,18 @@ impl Gpu {
         pass.draw_indexed(0..self.pin.count, 0, 0..COUNT as u32);
         pass.set_pipeline(&self.p_plate);
         pass.draw(0..6, 0..1);
+        if data.phone {
+            pass.set_pipeline(&self.p_foot);
+            pass.draw(0..6, 0..1);
+            pass.set_pipeline(&self.p_spill);
+            pass.draw(0..6, 0..1);
+            pass.set_viewport(0.0, 0.0, w, h, 0.0, 0.5);
+            pass.set_pipeline(&self.p_phone);
+            pass.set_vertex_buffer(0, self.phone.vb.slice(..));
+            pass.set_index_buffer(self.phone.ib.slice(..), wgpu::IndexFormat::Uint32);
+            pass.draw_indexed(0..self.phone.count, 0, 0..1);
+            return;
+        }
         pass.set_pipeline(&self.p_shadow);
         pass.draw(0..6, 0..1);
         pass.set_pipeline(&self.p_halo);

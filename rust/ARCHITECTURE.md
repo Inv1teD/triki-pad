@@ -136,6 +136,23 @@ Window -> background: `{"do": "ready" | "toggle" | "action" | "profile" | "profi
 The window process itself serves what `window.py`'s `Bridge` served: app list, icons and the file
 picker, by calling `triki_platform` directly.
 
+## iPhone
+
+`../ios` is a BLE peripheral with the cap's protocol, recognised by its own service UUID; packets are in
+[`../ios/README.md`](../ios/README.md). On top of the cap's stream:
+
+- `crates/core/src/trackpad.rs` turns touch packets into pointer, button, scroll and swipe events: playout by the
+  phone's timestamps, acceleration by finger speed in mm/s, scroll inertia. The phone recognises the taps.
+- `crates/platform/src/mac_gestures.rs` posts the Dock's own swipe events, so Mission Control and Spaces follow
+  the fingers. They are private; macOS 27 reads them from an attached IOHIDEvent, older versions from event
+  fields. The other gestures, and all of them on Windows, are one-shot (`System` in `mouse.rs`).
+- `crates/core/src/trust.rs` is the handshake: both sides have an Ed25519 key, the phone commits to its half
+  before it sees the computer's nonce, so the six-digit code can't be steered. X25519 keys then seal every
+  packet with ChaCha20-Poly1305. The computer's key is `computer.key`, approved phones are in `phones.json`.
+  Nothing from the phone counts until both sides have approved. A cap has no keys and is accepted as before.
+- `{"type": "state", "trackpad": bool}` and `{"type": "trust", "code"}` go to the window;
+  `{"do": "trackpad", "on"}` and `{"do": "trust", "on", "code"}` come back. The Python version has none of this.
+
 ## Conventions
 
 - Rust 2024, stable toolchain.

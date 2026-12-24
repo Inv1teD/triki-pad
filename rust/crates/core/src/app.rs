@@ -3,6 +3,8 @@ use crate::config::{self, Kind};
 use crate::gestures::{Frame, GESTURES, Recognizer, is_gesture};
 use crate::lang::{self, tr};
 use crate::mouse::{MODES, Pointer, TAKEN, is_button, is_taken};
+use crate::trackpad::{Touch, Trackpad};
+use crate::trust::{Phone, Verdict};
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -11,10 +13,17 @@ use std::path::PathBuf;
 
 pub const MOST_PROFILES: usize = 6;
 pub const LONGEST_NAME: usize = 20;
+pub const PHONE: &str = "iPhone";
+const PHONES: &str = "phones.json";
+const PHONES_VERSION: &str = "v2";
+pub const TRACKPAD_BY: &str = "click2";
 const BUTTON_ONLY: &[&str] = &["click", "click2", "click3", "hold"];
 
 pub enum Inbox {
     Frame(Frame),
+    Touch(Touch),
+    Phone(Phone),
+    Missed,
     Status(String, String),
     Window(Value),
     Next,
@@ -30,6 +39,8 @@ pub trait LinkControl: Send {
     fn paused(&self) -> bool;
     fn set_paused(&self, paused: bool);
     fn name(&self) -> String;
+    fn set_trackpad(&self, _on: bool) {}
+    fn judge(&self, _key: &str, _verdict: Verdict) {}
     fn close(&self) {}
 }
 
@@ -70,6 +81,11 @@ pub struct App {
     recognizer: Recognizer,
     sender: Sender,
     pointer: Pointer,
+    trackpad: Trackpad,
+    touching: bool,
+    phone: Option<Phone>,
+    phones: Vec<String>,
+    asking: bool,
     link: Box<dyn LinkControl>,
     tray: Option<Box<dyn TrayView>>,
     window: Option<Box<dyn WindowPort>>,
@@ -156,7 +172,6 @@ impl App {
         });
         let mut app = App {
             config: config::load(&path),
-            path,
             inbox,
             keys: HashMap::new(),
             problems: IndexMap::new(),
@@ -165,6 +180,16 @@ impl App {
             recognizer: Recognizer::new(),
             sender,
             pointer,
+            trackpad: Trackpad::none(),
+            touching: false,
+            phone: None,
+            phones: std::fs::read_to_string(path.with_file_name(PHONES))
+                .ok()
+                .and_then(|t| serde_json::from_str::<HashMap<String, Vec<String>>>(&t).ok())
+                .and_then(|mut all| all.remove(PHONES_VERSION))
+                .unwrap_or_default(),
+            path,
+            asking: false,
             link,
             tray,
             window,
@@ -173,6 +198,16 @@ impl App {
         };
         app.apply();
         app
+    }
+
+    pub fn with_trackpad(mut self, trackpad: Trackpad) -> App {
+        self.trackpad = trackpad;
+        self.apply();
+        self
+    }
+
+    pub fn touching(&self) -> bool {
+        self.touching
     }
 
     pub fn config(&self) -> &Value {
@@ -223,6 +258,22 @@ impl App {
     pub fn handle(&mut self, msg: Inbox) -> bool {
         match msg {
             Inbox::Frame(f) => self.on_frame(&f),
+            Inbox::Touch(Touch::Request { on }) => self.set_touching(on),
+            Inbox::Touch(touch) => {
+                if self.touching {
+                    self.trackpad.push(touch);
+                }
+            }
+            Inbox::Phone(phone) => {
+                if self.phones.contains(&phone.key) {
+                    self.link.judge(&phone.key, Verdict::Allowed);
+                } else {
+                    self.link.judge(&phone.key, Verdict::Unknown);
+                    self.phone = Some(phone);
+                    self.ask(true);
+                }
+            }
+            Inbox::Missed => self.trackpad.release(),
             Inbox::Status(state, details) => self.on_status(&state, &details),
             Inbox::Window(m) => self.on_window(&m),
             Inbox::Next => self.next_profile(),
@@ -230,8 +281,9 @@ impl App {
                 let on = !self.flag("enabled");
                 self.config["enabled"] = json!(on);
                 self.changed();
-                self.tell(json!({"type": "note", "text": tr(if on { "control_on" } else { "control_off" }, &[])}));
+                self.tell(json!({"type": "note", "text": tr(match (on, self.on_phone()) { (true, _) => "control_on", (_, true) => "control_off_phone", _ => "control_off" }, &[])}));
             }
+            Inbox::Mouse if self.on_phone() => self.set_touching(!self.touching),
             Inbox::Mouse => {
                 let on = !self.flag("mouse");
                 self.config["mouse"] = json!(on);
@@ -285,6 +337,65 @@ impl App {
         self.config["profiles"].get_mut(i)
     }
 
+    fn set_touching(&mut self, on: bool) {
+        let on = on && self.on_phone() && self.flag("enabled");
+        self.link.set_trackpad(on);
+        if on == self.touching {
+            return;
+        }
+        self.touching = on;
+        self.trackpad.release();
+        self.recognizer.reset();
+        self.sender.release_all();
+        self.show_state();
+    }
+
+    fn ask(&mut self, on: bool) {
+        if !on && !self.asking {
+            return;
+        }
+        let code = self.phone.as_ref().filter(|_| on).map(|p| p.code.clone());
+        self.asking = code.is_some();
+        if self.asking
+            && let Some(w) = &mut self.window
+        {
+            w.show();
+        }
+        self.tell(json!({"type": "trust", "code": code}));
+    }
+
+    fn answer(&mut self, yes: bool, code: &str) {
+        if !self.asking || self.phone.as_ref().is_none_or(|p| p.code != code) {
+            return;
+        }
+        self.ask(false);
+        let Some(phone) = self.phone.take() else {
+            return;
+        };
+        let verdict = if yes {
+            Verdict::Allowed
+        } else {
+            Verdict::Refused
+        };
+        self.link.judge(&phone.key, verdict);
+        if yes {
+            self.phones.push(phone.key);
+            let path = self.path.with_file_name(PHONES);
+            let text = json!({PHONES_VERSION: self.phones}).to_string();
+            let saved = path
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&path, text));
+            if let Err(e) = saved {
+                self.tell(json!({"type": "note", "text": tr("no_save", &[&e.to_string()])}));
+            }
+        }
+    }
+
+    fn on_phone(&self) -> bool {
+        self.state.0 == "connected" && self.link.name() == PHONE
+    }
+
     fn tell(&mut self, message: Value) {
         if let Some(w) = &mut self.window {
             w.send(message);
@@ -297,8 +408,15 @@ impl App {
 
     pub fn on_frame(&mut self, frame: &Frame) {
         self.last_z = frame.accel[2];
+        if self.touching {
+            if let Some(w) = &mut self.window {
+                w.frame(frame, 0.0);
+            }
+            return;
+        }
+        let phone = self.on_phone();
         let mouse = !self.pointer.mode().is_empty();
-        let mapped: HashSet<String> = if mouse {
+        let mut mapped: HashSet<String> = if mouse {
             self.keys
                 .keys()
                 .filter(|k| !is_taken(k))
@@ -308,6 +426,9 @@ impl App {
         } else {
             self.keys.keys().cloned().collect()
         };
+        if phone {
+            mapped.insert(TRACKPAD_BY.into());
+        }
         let mut events = self.recognizer.update(frame, &mapped);
         if mouse {
             events.retain(|e| !is_button(&e.0));
@@ -330,6 +451,12 @@ impl App {
             if name == "control" {
                 self.post(Inbox::Control);
                 continue;
+            }
+            if phone && name == TRACKPAD_BY {
+                let sent = self.flag("enabled");
+                self.tell(json!({"type": "gesture", "name": name, "phase": phase, "sent": sent}));
+                self.set_touching(true);
+                break;
             }
             if mouse && is_taken(&name) {
                 self.tell(json!({"type": "gesture", "name": name, "phase": phase, "sent": true}));
@@ -360,10 +487,14 @@ impl App {
             self.recognizer.reset();
             self.sender.release_all();
             self.pointer.release();
+            self.set_touching(false);
+            self.ask(false);
+            self.phone = None;
         }
         self.state = (state.to_string(), details.to_string());
         if state == "connected" {
             self.recall_cap();
+            self.apply();
         }
         self.show_state();
     }
@@ -400,8 +531,16 @@ impl App {
                 hello.insert("problems".into(), json!(self.problems));
                 self.tell(Value::Object(hello));
                 self.show_state();
+                if self.asking {
+                    self.ask(true);
+                }
             }
             "toggle" => self.toggle(),
+            "trackpad" => self.set_touching(message.get("on").is_some_and(truthy)),
+            "trust" => {
+                let code = message.get("code").and_then(Value::as_str).unwrap_or("");
+                self.answer(message.get("on").is_some_and(truthy), code);
+            }
             "action" => {
                 let gesture = message.get("gesture").and_then(Value::as_str);
                 let value = message.get("value").and_then(Value::as_str);
@@ -552,7 +691,12 @@ impl App {
 
     fn recall_cap(&mut self) {
         let name = self.link.name();
-        let mine = self.sensor();
+        let mine = if name == PHONE {
+            let defaults = config::defaults();
+            json!({"up_sign": defaults["up_sign"], "mount": defaults["mount"]})
+        } else {
+            self.sensor()
+        };
         let caps = &mut self.config["caps"];
         if !caps.is_object() {
             *caps = json!({});
@@ -629,7 +773,11 @@ impl App {
         if !MODES.contains(&self.text("mouse_by").as_str()) {
             self.config["mouse_by"] = defaults["mouse_by"].clone();
         }
-        let mode = if self.flag("mouse") && self.flag("enabled") {
+        if !self.flag("enabled") {
+            self.set_touching(false);
+        }
+        self.trackpad.set_speed(self.int("mouse_speed") as i32);
+        let mode = if self.flag("mouse") && self.flag("enabled") && !self.on_phone() {
             self.text("mouse_by")
         } else {
             String::new()
@@ -682,13 +830,24 @@ impl App {
         if !details.is_empty() && !connected {
             text = format!("{text}: {details}");
         }
-        let toggle = tr(if paused { "resume" } else { "pause" }, &[]);
+        let toggle = tr(
+            match (paused, self.on_phone()) {
+                (true, _) => "resume",
+                (_, true) => "pause_phone",
+                _ => "pause",
+            },
+            &[],
+        );
         let name = if connected {
             self.link.name()
         } else {
             String::new()
         };
-        self.tell(json!({"type": "state", "state": state, "text": text, "toggle": toggle, "name": name, "battery": battery}));
+        let mut message = json!({"type": "state", "state": state, "text": text, "toggle": toggle, "name": name, "battery": battery});
+        if connected && self.on_phone() {
+            message["trackpad"] = json!(self.touching);
+        }
+        self.tell(message);
         if self.tray.is_some() {
             let profile = if self.profile_count() > 1 {
                 let name = self.config["profiles"][self.profile_index()]["name"]

@@ -32,6 +32,14 @@ struct Frame {
     part_b: array<vec4<f32>, 8>,
     pins: array<vec4<f32>, 120>,
     ring: array<vec4<f32>, 120>,
+    model_phone: mat4x4<f32>,
+    nrm_phone: array<vec4<f32>, 3>,
+    foot_at: vec4<f32>,
+    foot_size: vec4<f32>,
+    scr: vec4<f32>,
+    scr2: vec4<f32>,
+    scr3: vec4<f32>,
+    scr4: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> f: Frame;

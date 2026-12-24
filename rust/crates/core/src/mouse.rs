@@ -31,6 +31,63 @@ pub trait MouseBackend: Send + 'static {
     fn move_by(&mut self, dx: i32, dy: i32);
     fn button(&mut self, right: bool, down: bool);
     fn wheel(&mut self, delta: i32, sideways: bool);
+
+    fn grab(&mut self) {
+        self.button(false, true);
+    }
+
+    fn follows(&self, _axis: Axis) -> bool {
+        false
+    }
+
+    fn swipe(&mut self, _axis: Axis, _progress: f64, _phase: SwipePhase) {}
+
+    fn system(&mut self, _what: System) {}
+
+    fn scroll(&mut self, dx: i32, dy: i32, _phase: ScrollPhase) {
+        if dy != 0 {
+            self.wheel(dy * 3, false);
+        }
+        if dx != 0 {
+            self.wheel(-dx * 3, true);
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Axis {
+    Horizontal,
+    Vertical,
+    Pinch,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SwipePhase {
+    Began,
+    Changed,
+    Ended(f64),
+    Cancelled,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum System {
+    Overview,
+    AppWindows,
+    PreviousDesktop,
+    NextDesktop,
+    Apps,
+    ShowDesktop,
+    Notifications,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollPhase {
+    Began,
+    Changed,
+    Ended,
+    MomentumBegan,
+    MomentumChanged,
+    MomentumEnded,
 }
 
 pub struct NoMouse;

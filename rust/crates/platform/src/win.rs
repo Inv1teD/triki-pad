@@ -2,6 +2,7 @@ use crate::Button;
 use crate::keymap::{win_extended, win_vk};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
+use triki_core::mouse::System;
 use windows::Win32::Foundation::{GetLastError, SIZE};
 use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits, HGDIOBJ,
@@ -148,6 +149,24 @@ impl SystemMouse {
         let _ = send(mouse_input(0, button_flags(button, down)));
     }
 
+    pub fn system(&mut self, what: System) {
+        let keys: &[&str] = match what {
+            System::Overview | System::AppWindows => &["win", "tab"],
+            System::PreviousDesktop => &["ctrl", "win", "left"],
+            System::NextDesktop => &["ctrl", "win", "right"],
+            System::Apps => &["win"],
+            System::ShowDesktop => &["win", "d"],
+            System::Notifications => &["win", "n"],
+        };
+        let mut keyboard = SystemKeys::new();
+        for key in keys {
+            let _ = keyboard.key(key, true);
+        }
+        for key in keys.iter().rev() {
+            let _ = keyboard.key(key, false);
+        }
+    }
+
     pub fn wheel(&mut self, delta: i32, sideways: bool) {
         let flags = if sideways {
             MOUSEEVENTF_HWHEEL
@@ -156,6 +175,10 @@ impl SystemMouse {
         };
         let _ = send(mouse_input(delta as u32, flags));
     }
+}
+
+pub fn natural_scroll() -> bool {
+    true
 }
 
 pub fn launch(target: &str) -> Result<(), String> {

@@ -1,12 +1,13 @@
 {
   "name": "English",
   "app": {
-    "searching": "Looking for the cap… Press its button",
+    "searching": "Looking for the cap… Press its button, or open Triki Pad on your iPhone",
     "connecting": "Connecting…",
     "connected": "Connected",
     "error": "Bluetooth error",
     "paused": "Disconnected",
     "pause": "Disconnect cap",
+    "pause_phone": "Disconnect iPhone",
     "resume": "Connect cap",
     "open": "Open Triki Pad",
     "quit": "Quit",
@@ -15,6 +16,10 @@
     "charge": "Battery: {}",
     "unknown": "unknown",
     "silent": "The cap went quiet, reconnecting",
+    "old_phone": "Triki Pad on the iPhone is out of date. Update it to connect",
+    "phone_broken": "The secure connection to the iPhone failed. Trying again",
+    "phone_refused": "The iPhone was not allowed. To be asked again, disconnect and connect it here",
+    "silent_phone": "iPhone went quiet. Keep Triki Pad open on it",
     "no_key": "Unknown key “{}”",
     "no_app": "Unknown program “{}”, pick it again",
     "rejected": "Windows rejected the key press (error {})",
@@ -27,7 +32,8 @@
     "blocked": "Blocked by “While the button is held”",
     "tip_profile": "Profile: {}",
     "control_on": "Control is on",
-    "control_off": "Control is off. Hold the cap’s button for 3 seconds to turn it back on"
+    "control_off": "Control is off. Hold the cap’s button for 3 seconds to turn it back on",
+    "control_off_phone": "Control is off. Hold your finger on the iPhone screen for 3 seconds to turn it back on"
   },
   "ui": {
     "gestures": {
@@ -102,7 +108,7 @@
     "g_keys": "Keys",
     "loading": "Loading programs…",
     "none": "Nothing found. Try another name or choose a file.",
-    "wake": "Press the button on the cap to wake it up",
+    "wake": "Press the button on the cap, or open Triki Pad on your iPhone",
     "connect": "Connect",
     "disconnect": "Disconnect",
     "cancel": "Cancel",
@@ -127,6 +133,13 @@
     "you": "you",
     "mouse": "Mouse",
     "mouse_title": "The cap moves the pointer, and its button and turns become mouse buttons",
+    "trust_title": "Connect this iPhone?",
+    "trust_text": "It will control the mouse and keys on this computer. Allow it only if the iPhone shows the same code, and confirm on the iPhone too. You will be asked once.",
+    "trust_yes": "Allow",
+    "trust_no": "Don’t allow",
+    "trackpad": "Trackpad",
+    "trackpad_on": "On",
+    "trackpad_title": "The iPhone screen moves the pointer. A double tap on the phone does the same",
     "mouse_off": "Off",
     "mouse_tilt": "Tilt",
     "mouse_turn": "Turn",

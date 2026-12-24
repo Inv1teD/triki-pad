@@ -296,6 +296,7 @@ struct FakeLink {
     paused: AtomicBool,
     name: Mutex<String>,
     closed: AtomicUsize,
+    judged: Mutex<Vec<(String, triki_core::trust::Verdict)>>,
 }
 
 struct SharedLink(Arc<FakeLink>);
@@ -309,6 +310,9 @@ impl LinkControl for SharedLink {
     }
     fn name(&self) -> String {
         self.0.name.lock().unwrap().clone()
+    }
+    fn judge(&self, key: &str, verdict: triki_core::trust::Verdict) {
+        self.0.judged.lock().unwrap().push((key.into(), verdict));
     }
     fn close(&self) {
         self.0.closed.fetch_add(1, Ordering::SeqCst);
@@ -424,6 +428,7 @@ impl H {
             paused: AtomicBool::new(false),
             name: Mutex::new("Triki 123".into()),
             closed: AtomicUsize::new(0),
+            judged: Mutex::default(),
         });
         let (tx, rx) = unbounded();
         let app = Self::make(&path, &tx, &link, &keys, &tray, &window, &mouse);
@@ -639,6 +644,122 @@ fn window_changes_are_applied_and_saved() {
     assert!(h.app.config().get("чуже").is_none());
     let text = std::fs::read_to_string(&h.path).unwrap();
     assert!(text.starts_with("{\n  \"enabled\": true,\n  \"step\": 90,"));
+}
+
+#[test]
+fn double_tap_on_the_phone_turns_on_the_trackpad() {
+    use triki_core::trackpad::Touch;
+    let mut h = H::new();
+    h.say(json!({"do": "action", "gesture": "click2", "value": "F20"}));
+    h.work();
+    *h.link.name.lock().unwrap() = triki_core::app::PHONE.into();
+    h.app.on_status("connected", "64%");
+    assert_eq!(h.told("state")["trackpad"], false);
+    h.press(2);
+    h.work();
+    assert!(h.app.touching());
+    assert_eq!(h.told("state")["trackpad"], true);
+    h.press(1);
+    assert_eq!(h.sent(), Vec::<String>::new());
+    h.tx.send(Inbox::Touch(Touch::Request { on: false }))
+        .unwrap();
+    h.work();
+    assert!(!h.app.touching());
+    h.say(json!({"do": "trackpad", "on": true}));
+    h.work();
+    assert!(h.app.touching());
+    h.say(json!({"do": "set", "enabled": false}));
+    h.work();
+    assert!(!h.app.touching());
+    h.say(json!({"do": "set", "enabled": true}));
+    h.say(json!({"do": "trackpad", "on": true}));
+    h.work();
+    h.app.on_status("searching", "");
+    assert!(!h.app.touching());
+    *h.link.name.lock().unwrap() = "Triki 123".into();
+    h.app.on_status("connected", "25%");
+    h.say(json!({"do": "trackpad", "on": true}));
+    h.work();
+    assert!(!h.app.touching());
+    h.press(2);
+    assert_eq!(h.sent(), ["f20 down", "f20 up"]);
+}
+
+#[test]
+fn unknown_phone_is_asked_about_once_and_remembered() {
+    use triki_core::trust::{Phone, Verdict};
+    let mut h = H::new();
+    let phone = |key: &str, code: &str| {
+        Inbox::Phone(Phone {
+            key: key.into(),
+            code: code.into(),
+        })
+    };
+    let judged = |h: &H| h.link.judged.lock().unwrap().last().cloned().unwrap();
+    std::fs::create_dir_all(h.path.parent().unwrap()).unwrap();
+    std::fs::write(h.path.with_file_name("phones.json"), r#"["aa"]"#).unwrap();
+    h.start();
+    h.app.on_status("connecting", "");
+    h.tx.send(phone("aa", "482913")).unwrap();
+    h.work();
+    assert_eq!(
+        judged(&h),
+        ("aa".to_string(), Verdict::Unknown),
+        "2.1.0 approvals do not count"
+    );
+    assert_eq!(h.told("trust")["code"], "482913");
+    h.say(json!({"do": "trust", "on": true, "code": "111111"}));
+    h.work();
+    assert_eq!(
+        judged(&h).1,
+        Verdict::Unknown,
+        "an answer to another question"
+    );
+    h.say(json!({"do": "trust", "on": true, "code": "482913"}));
+    h.work();
+    assert_eq!(judged(&h), ("aa".to_string(), Verdict::Allowed));
+    assert_eq!(h.told("trust")["code"], Value::Null);
+
+    h.start();
+    h.app.on_status("connecting", "");
+    h.tx.send(phone("aa", "000001")).unwrap();
+    h.work();
+    assert_eq!(judged(&h), ("aa".to_string(), Verdict::Allowed));
+    h.app.on_status("searching", "");
+    h.tx.send(phone("bb", "000002")).unwrap();
+    h.work();
+    h.say(json!({"do": "trust", "on": false, "code": "000002"}));
+    h.work();
+    assert_eq!(judged(&h), ("bb".to_string(), Verdict::Refused));
+    h.tx.send(phone("bb", "000003")).unwrap();
+    h.work();
+    h.app.on_status("searching", "");
+    h.work();
+    assert_eq!(h.told("trust")["code"], Value::Null, "gone with the phone");
+    h.say(json!({"do": "trust", "on": true, "code": "000003"}));
+    h.work();
+    assert_eq!(judged(&h).1, Verdict::Unknown);
+}
+
+#[test]
+fn phone_does_not_inherit_the_caps_mounting() {
+    let mut h = H::new();
+    h.app.on_status("connected", "25%");
+    h.say(json!({"do": "flip"}));
+    h.say(json!({"do": "set", "mount": 30}));
+    h.work();
+    assert_eq!(h.app.config()["up_sign"], -1);
+    *h.link.name.lock().unwrap() = triki_core::app::PHONE.into();
+    h.app.on_status("connected", "64%");
+    h.work();
+    assert_eq!(h.app.config()["up_sign"], 1);
+    assert_eq!(h.app.config()["mount"], json!(0.0));
+    assert_eq!(h.last_tray().3, "Відключити iPhone");
+    *h.link.name.lock().unwrap() = "Triki 123".into();
+    h.app.on_status("connected", "25%");
+    h.work();
+    assert_eq!(h.app.config()["up_sign"], -1);
+    assert_eq!(h.app.config()["mount"], json!(30.0));
 }
 
 #[test]
