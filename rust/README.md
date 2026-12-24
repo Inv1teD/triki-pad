@@ -63,6 +63,9 @@ presenting, and GPU memory drops from 264 to 48 MB about 10 s later.
 
 The 3D scene matches three.js renders of the Python version within 1–2/255 per channel.
 
+**iPhone:** gestures and the trackpad were tried with an iPhone 17 Pro Max on macOS. The trackpad on Windows
+is built but untested.
+
 **Not verified yet:** Bluetooth with a real cap on macOS; key presses, media keys and the menu bar
 menu on macOS; mouse mode and launching programs on a real cap; the keyboard backlight on a real
 NuPhy Air75 V3 or IQUNIX MQ80.

@@ -31,6 +31,29 @@ pub trait MouseBackend: Send + 'static {
     fn move_by(&mut self, dx: i32, dy: i32);
     fn button(&mut self, right: bool, down: bool);
     fn wheel(&mut self, delta: i32, sideways: bool);
+
+    fn grab(&mut self) {
+        self.button(false, true);
+    }
+
+    fn scroll(&mut self, dx: i32, dy: i32, _phase: ScrollPhase) {
+        if dy != 0 {
+            self.wheel(dy * 3, false);
+        }
+        if dx != 0 {
+            self.wheel(-dx * 3, true);
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScrollPhase {
+    Began,
+    Changed,
+    Ended,
+    MomentumBegan,
+    MomentumChanged,
+    MomentumEnded,
 }
 
 pub struct NoMouse;

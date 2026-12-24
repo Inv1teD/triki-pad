@@ -13,15 +13,22 @@ use btleplug::platform::{Adapter, Manager, Peripheral};
 use crossbeam_channel::Sender;
 use futures::{Stream, StreamExt};
 use tokio::time::{Instant, sleep, timeout};
-use triki_core::app::{Inbox, LinkControl};
+use triki_core::app::{Inbox, LinkControl, PHONE};
 use triki_core::gestures::{Frame, FrameParser};
+use triki_core::trackpad::Touch;
+use triki_core::trust::{self, Phone};
 use uuid::Uuid;
 
 const RX: Uuid = Uuid::from_u128(0x6e400002_b5a3_f393_e0a9_e50e24dcca9e);
 const TX: Uuid = Uuid::from_u128(0x6e400003_b5a3_f393_e0a9_e50e24dcca9e);
 const BATTERY: Uuid = Uuid::from_u128(0x00002a19_0000_1000_8000_00805f9b34fb);
+const PHONE_SERVICE: Uuid = Uuid::from_u128(0x7b1d0001_5452_494b_4950_484f4e450001);
+const PHONE_BATTERY: Uuid = Uuid::from_u128(0x7b1d0002_5452_494b_4950_484f4e450001);
 const START: [u8; 8] = [0x20, 0x10, 0x00, 0xD0, 0x07, 0x34, 0x00, 0x03];
 const STOP: [u8; 7] = [0x20, 0, 0, 0, 0, 0, 0];
+const TRACKPAD: u8 = 0x21;
+const CHALLENGE: u8 = 0x22;
+const CODE: u8 = 0x25;
 const SILENCE: Duration = Duration::from_secs(5);
 const SCAN: Duration = Duration::from_secs(5);
 const BACK_OFF: Duration = Duration::from_secs(3);
@@ -34,6 +41,8 @@ const TICK: Duration = Duration::from_millis(250);
 pub struct Shared {
     paused: AtomicBool,
     stop: AtomicBool,
+    trackpad: AtomicBool,
+    code: AtomicBool,
     name: Mutex<String>,
 }
 
@@ -69,6 +78,14 @@ impl LinkControl for LinkHandle {
         self.0.name.lock().map(|n| n.clone()).unwrap_or_default()
     }
 
+    fn set_trackpad(&self, on: bool) {
+        self.0.trackpad.store(on, Ordering::Relaxed);
+    }
+
+    fn show_code(&self, on: bool) {
+        self.0.code.store(on, Ordering::Relaxed);
+    }
+
     fn close(&self) {
         self.0.stop.store(true, Ordering::Relaxed);
     }
@@ -76,6 +93,8 @@ impl LinkControl for LinkHandle {
 
 pub trait Out {
     fn frame(&self, frame: Frame);
+    fn touch(&self, touch: Touch);
+    fn phone(&self, phone: Phone);
     fn status(&self, state: &str, details: &str);
 }
 
@@ -84,6 +103,14 @@ pub struct InboxOut(pub Sender<Inbox>);
 impl Out for InboxOut {
     fn frame(&self, frame: Frame) {
         let _ = self.0.send(Inbox::Frame(frame));
+    }
+
+    fn touch(&self, touch: Touch) {
+        let _ = self.0.send(Inbox::Touch(touch));
+    }
+
+    fn phone(&self, phone: Phone) {
+        let _ = self.0.send(Inbox::Phone(phone));
     }
 
     fn status(&self, state: &str, details: &str) {
@@ -101,6 +128,9 @@ pub enum Event {
 pub trait Gatt {
     async fn write(&mut self, data: &[u8]) -> Result<(), String>;
     async fn battery(&mut self) -> Option<u8>;
+    fn is_phone(&self) -> bool {
+        false
+    }
 }
 
 pub trait Connector {
@@ -123,7 +153,15 @@ pub async fn session<G: Gatt, S: Stream<Item = Event> + Unpin>(
     shared: &Shared,
     out: &dyn Out,
 ) -> Result<(), SessionError> {
-    let mut parser = FrameParser::new();
+    let phone = gatt.is_phone();
+    let mut parser = if phone {
+        FrameParser::for_phone()
+    } else {
+        FrameParser::new()
+    };
+    let mut trackpad = None;
+    let mut code = false;
+    let mut challenge: Option<[u8; 16]> = None;
     let mut last = Instant::now();
     gatt.write(&START).await.map_err(SessionError::Gatt)?;
     let mut next_battery = last;
@@ -131,6 +169,29 @@ pub async fn session<G: Gatt, S: Stream<Item = Event> + Unpin>(
         let now = Instant::now();
         if now - last > SILENCE {
             return Err(SessionError::Silent);
+        }
+        let wanted = shared.trackpad.load(Ordering::Relaxed);
+        if phone && trackpad != Some(wanted) {
+            let first = trackpad.is_none();
+            trackpad = Some(wanted);
+            gatt.write(&[TRACKPAD, wanted as u8])
+                .await
+                .map_err(SessionError::Gatt)?;
+            if first {
+                let mut random = [0u8; 16];
+                getrandom::fill(&mut random).map_err(|e| SessionError::Gatt(e.to_string()))?;
+                challenge = Some(random);
+                gatt.write(&[&[CHALLENGE], random.as_slice()].concat())
+                    .await
+                    .map_err(SessionError::Gatt)?;
+            }
+        }
+        let shown = shared.code.load(Ordering::Relaxed);
+        if phone && code != shown {
+            code = shown;
+            gatt.write(&[CODE, shown as u8])
+                .await
+                .map_err(SessionError::Gatt)?;
         }
         if now >= next_battery {
             next_battery = now + BATTERY_EVERY;
@@ -147,6 +208,15 @@ pub async fn session<G: Gatt, S: Stream<Item = Event> + Unpin>(
                     last = Instant::now();
                     for frame in parser.feed(&data) {
                         out.frame(frame);
+                    }
+                    if let Some(proof) = parser.take_proof()
+                        && let Some(challenge) = challenge.take()
+                        && let Some(phone) = trust::verify(&proof, &challenge)
+                    {
+                        out.phone(phone);
+                    }
+                    for touch in parser.take_touches() {
+                        out.touch(touch);
                     }
                 }
                 Some(Event::Gone) | None => return Ok(()),
@@ -169,7 +239,7 @@ pub async fn run<C: Connector>(
     connector: &mut C,
     shared: &Shared,
     out: &dyn Out,
-    silent_text: &dyn Fn() -> String,
+    silent_text: &dyn Fn(bool) -> String,
 ) {
     while !shared.stopped() {
         if shared.paused.load(Ordering::Relaxed) {
@@ -186,11 +256,15 @@ pub async fn run<C: Connector>(
                 shared.set_name(&name);
                 match connector.open(&name).await {
                     Ok((mut gatt, mut events)) => {
+                        let phone = gatt.is_phone();
+                        if phone {
+                            shared.set_name(PHONE);
+                        }
                         let result = session(&mut gatt, &mut events, shared, out).await;
                         connector.close(gatt).await;
                         match result {
                             Ok(()) => None,
-                            Err(SessionError::Silent) => Some(silent_text()),
+                            Err(SessionError::Silent) => Some(silent_text(phone)),
                             Err(SessionError::Gatt(text)) => Some(text),
                         }
                     }
@@ -229,8 +303,9 @@ impl Link {
                 let out = InboxOut(out);
                 runtime.block_on(async {
                     let mut ble = Ble::default();
-                    run(&mut ble, &for_thread, &out, &|| {
-                        triki_core::lang::tr("silent", &[])
+                    run(&mut ble, &for_thread, &out, &|phone| {
+                        let key = if phone { "silent_phone" } else { "silent" };
+                        triki_core::lang::tr(key, &[])
                     })
                     .await;
                 });
@@ -272,6 +347,19 @@ fn starts_with_triki(name: &str) -> bool {
     name.to_lowercase().starts_with("triki")
 }
 
+async fn fresh_phone(
+    adverts: &mut (impl Stream<Item = CentralEvent> + Unpin),
+) -> btleplug::platform::PeripheralId {
+    while let Some(event) = adverts.next().await {
+        if let CentralEvent::ServicesAdvertisement { id, services } = event
+            && services.contains(&PHONE_SERVICE)
+        {
+            return id;
+        }
+    }
+    std::future::pending().await
+}
+
 impl Ble {
     async fn adapter(&mut self) -> Result<Adapter, String> {
         if let Some(adapter) = &self.adapter {
@@ -306,9 +394,14 @@ pub struct BleGatt {
     peripheral: Peripheral,
     rx: Characteristic,
     battery: Option<Characteristic>,
+    phone: bool,
 }
 
 impl Gatt for BleGatt {
+    fn is_phone(&self) -> bool {
+        self.phone
+    }
+
     async fn write(&mut self, data: &[u8]) -> Result<(), String> {
         self.peripheral
             .write(&self.rx, data, WriteType::WithoutResponse)
@@ -335,6 +428,7 @@ impl Connector for Ble {
 
     async fn find(&mut self, shared: &Shared) -> Result<Option<String>, String> {
         let adapter = self.adapter().await?;
+        let mut adverts = adapter.events().await.map_err(text)?;
         adapter
             .start_scan(ScanFilter::default())
             .await
@@ -346,13 +440,22 @@ impl Connector for Ble {
                 let Ok(Some(properties)) = peripheral.properties().await else {
                     continue;
                 };
+                if properties.services.contains(&PHONE_SERVICE) {
+                    continue;
+                }
                 if let Some(name) = properties.local_name.filter(|n| starts_with_triki(n)) {
                     self.found = Some(peripheral);
                     result = Some(name);
                     break 'scan;
                 }
             }
-            sleep(Duration::from_millis(200)).await;
+            // Список адаптера пам'ятає й закритий застосунок, тому телефон беремо лише зі свіжої реклами.
+            let phone = timeout(Duration::from_millis(200), fresh_phone(&mut adverts)).await;
+            if let Ok(id) = phone {
+                self.found = Some(adapter.peripheral(&id).await.map_err(text)?);
+                result = Some(PHONE.to_string());
+                break;
+            }
         }
         let _ = adapter.stop_scan().await;
         Ok(result)
@@ -372,7 +475,11 @@ impl Connector for Ble {
         let find = |uuid: Uuid| characteristics.iter().find(|c| c.uuid == uuid).cloned();
         let tx = find(TX).ok_or_else(|| "No data characteristic".to_string())?;
         let rx = find(RX).ok_or_else(|| "No command characteristic".to_string())?;
-        let battery = find(BATTERY).filter(|c| c.properties.contains(CharPropFlags::READ));
+        let phone_battery = find(PHONE_BATTERY);
+        let phone = phone_battery.is_some();
+        let battery = phone_battery
+            .or_else(|| find(BATTERY))
+            .filter(|c| c.properties.contains(CharPropFlags::READ));
         peripheral.subscribe(&tx).await.map_err(text)?;
         let notifications = peripheral.notifications().await.map_err(text)?;
         let data = notifications
@@ -390,6 +497,7 @@ impl Connector for Ble {
                 peripheral,
                 rx,
                 battery,
+                phone,
             },
             events,
         ))
@@ -410,6 +518,7 @@ mod tests {
     #[derive(Default)]
     struct Recorded {
         frames: RefCell<usize>,
+        touches: RefCell<Vec<Touch>>,
         statuses: RefCell<Vec<(String, String)>>,
     }
 
@@ -417,6 +526,12 @@ mod tests {
         fn frame(&self, _: Frame) {
             *self.frames.borrow_mut() += 1;
         }
+
+        fn touch(&self, touch: Touch) {
+            self.touches.borrow_mut().push(touch);
+        }
+
+        fn phone(&self, _: Phone) {}
 
         fn status(&self, state: &str, details: &str) {
             self.statuses
@@ -429,9 +544,14 @@ mod tests {
     struct FakeGatt {
         writes: Vec<Vec<u8>>,
         battery: Option<u8>,
+        phone: bool,
     }
 
     impl Gatt for FakeGatt {
+        fn is_phone(&self) -> bool {
+            self.phone
+        }
+
         async fn write(&mut self, data: &[u8]) -> Result<(), String> {
             self.writes.push(data.to_vec());
             Ok(())
@@ -525,6 +645,7 @@ mod tests {
     struct FakeConnector {
         finds: VecDeque<Result<Option<String>, String>>,
         shared: Arc<Shared>,
+        phone: bool,
     }
 
     impl Connector for FakeConnector {
@@ -543,7 +664,10 @@ mod tests {
 
         async fn open(&mut self, _: &str) -> Result<(FakeGatt, Self::Events), String> {
             Ok((
-                FakeGatt::default(),
+                FakeGatt {
+                    phone: self.phone,
+                    ..Default::default()
+                },
                 stream::iter(vec![Event::Data(packet()), Event::Gone]),
             ))
         }
@@ -562,8 +686,9 @@ mod tests {
                 Ok(Some("Triki-1".to_string())),
             ]),
             shared: shared.clone(),
+            phone: false,
         };
-        run(&mut connector, &shared, &out, &|| "silent".to_string()).await;
+        run(&mut connector, &shared, &out, &|_| "silent".to_string()).await;
         let states: Vec<String> = out
             .statuses
             .borrow()
@@ -586,6 +711,53 @@ mod tests {
             shared.name.lock().map(|n| n.clone()).unwrap_or_default(),
             "Triki-1"
         );
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn phone_is_named_even_when_found_as_a_cap() {
+        let shared = Arc::new(Shared::default());
+        let out = Recorded::default();
+        let mut connector = FakeConnector {
+            finds: VecDeque::from([Ok(Some("Triki".to_string()))]),
+            shared: shared.clone(),
+            phone: true,
+        };
+        run(&mut connector, &shared, &out, &|_| String::new()).await;
+        assert_eq!(LinkHandle(shared).name(), PHONE);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn phone_learns_about_the_trackpad_and_its_touches_arrive() {
+        let shared = Shared::default();
+        shared.trackpad.store(true, Ordering::Relaxed);
+        let mut data = vec![0x23, 1, 10, 0, 200, 0, 0x38, 0xff];
+        data.extend(packet());
+        for phone in [true, false] {
+            let out = Recorded::default();
+            let mut gatt = FakeGatt {
+                phone,
+                ..Default::default()
+            };
+            let mut events = stream::iter(vec![Event::Data(data.clone()), Event::Gone]);
+            assert_eq!(session(&mut gatt, &mut events, &shared, &out).await, Ok(()));
+            assert_eq!(*out.frames.borrow(), 1);
+            let (writes, touches) = if phone {
+                let moved = Touch::Move {
+                    t: 10,
+                    x: 1.0,
+                    y: -1.0,
+                };
+                (vec![START.to_vec(), vec![0x21, 1]], vec![moved])
+            } else {
+                (vec![START.to_vec()], vec![])
+            };
+            assert_eq!(gatt.writes[..writes.len()], writes);
+            assert_eq!(gatt.writes.len(), writes.len() + usize::from(phone));
+            if phone {
+                assert_eq!((gatt.writes[2][0], gatt.writes[2].len()), (0x22, 17));
+            }
+            assert_eq!(*out.touches.borrow(), touches);
+        }
     }
 
     #[test]

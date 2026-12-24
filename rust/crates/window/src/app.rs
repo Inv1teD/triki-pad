@@ -7,7 +7,8 @@ use crossbeam_channel::Receiver;
 use egui::{Context, Pos2, Rect, TextureHandle};
 use glam::DVec3;
 use serde_json::{Value, json};
-use triki_render::CapScene;
+use triki_core::app::{PHONE, TRACKPAD_BY};
+use triki_render::{CapScene, Device, Reaction};
 
 use crate::dialogs::{Aligner, Picker, Renamer};
 use crate::host::Host;
@@ -67,6 +68,7 @@ pub struct App {
     pub apps: Option<Vec<(String, String)>>,
     pub picker: Option<Picker>,
     pub renamer: Option<Renamer>,
+    pub trust: Option<String>,
     pub adding: bool,
     pub aligner: Option<Aligner>,
     pub lang_menu: bool,
@@ -116,6 +118,7 @@ impl App {
             apps: None,
             picker: None,
             renamer: None,
+            trust: None,
             adding: false,
             aligner: None,
             lang_menu: false,
@@ -264,6 +267,13 @@ impl App {
                 .unwrap_or([0.0; 3]);
             self.scene.motion.bias = DVec3::from_array(bias);
         }
+        if awake {
+            self.scene.set_device(if s.name == PHONE {
+                Device::Phone
+            } else {
+                Device::Cap
+            });
+        }
         self.cap_name = s.name.clone();
         self.scene.asleep = !awake;
         self.scene.searching = s.state == "searching" || s.state == "connecting";
@@ -339,9 +349,14 @@ impl App {
         }
         if name == "shake" {
             self.scene.waves.add(1.1);
+            self.scene.react(Reaction::Shake);
         }
         if name.starts_with("flip") {
             self.scene.waves.add(0.175);
+            self.scene.react(Reaction::Flip);
+        }
+        if name.starts_with("tap") {
+            self.scene.react(Reaction::Tap);
         }
         if name.starts_with("rot") {
             self.scene.motion.mark();
@@ -440,6 +455,13 @@ impl App {
                 self.ready_at = Some(now);
             }
             Some("settings") => self.show_settings(ctx, &message, now),
+            Some("trust") => {
+                self.trust = message
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .map(str::to_string);
+                self.wake(ctx);
+            }
             Some("state") => self.show_state(ctx, frame, LinkState::from_json(&message)),
             Some("gesture") => self.fired(ctx, &message, now),
             Some("note") => {
@@ -496,7 +518,14 @@ impl App {
         self.send(message);
     }
 
+    pub fn trackpad(&self) -> Option<bool> {
+        self.link.as_ref().and_then(|l| l.trackpad)
+    }
+
     pub fn role_of(&self, name: &str) -> Option<(&'static str, &'static str)> {
+        if self.trackpad().is_some() {
+            return (name == TRACKPAD_BY).then_some(("mouse", "trackpad"));
+        }
         if !self.config.mouse {
             return None;
         }

@@ -73,7 +73,11 @@ fn config(lang: &str, mouse: bool) -> Value {
     })
 }
 
-fn state() -> Value {
+fn state(phone: bool) -> Value {
+    if phone {
+        return json!({"type": "state", "state": "connected", "text": "Підключено", "toggle": "Відключити iPhone",
+                      "name": "iPhone", "battery": 64, "trackpad": true});
+    }
     json!({"type": "state", "state": "connected", "text": "Підключено", "toggle": "Відключити кришечку",
            "name": "Triki 4F2A", "battery": 78})
 }
@@ -93,6 +97,8 @@ fn main() {
     let mouse = args.iter().any(|a| a == "--mouse");
     let asleep = args.iter().any(|a| a == "--asleep");
     let still = args.iter().any(|a| a == "--still");
+    let phone = args.iter().any(|a| a == "--phone");
+    let trust = args.iter().any(|a| a == "--trust");
     let quiet = args.iter().any(|a| a == "--quiet");
 
     let out: proto::Sink = Arc::new(|v: Value| eprintln!("reply: {v}"));
@@ -105,7 +111,12 @@ fn main() {
                     "toggle": "Відключити кришечку", "name": "", "battery": null}),
                 ));
             } else {
-                feed.push(Incoming::Message(state()));
+                feed.push(Incoming::Message(state(phone)));
+            }
+            if trust {
+                feed.push(Incoming::Message(
+                    json!({"type": "trust", "code": "482913"}),
+                ));
             }
             std::thread::sleep(Duration::from_millis(300));
             if let Some(open) = open {

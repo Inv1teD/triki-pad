@@ -1,8 +1,8 @@
 use std::path::PathBuf;
 use std::sync::Arc;
-use triki_render::CapScene;
 use triki_render::headless::Headless;
 use triki_render::wgpu;
+use triki_render::{CapScene, Device, Reaction};
 
 const W: u32 = 1280;
 const H: u32 = 800;
@@ -65,6 +65,84 @@ fn pose(name: &str) -> CapScene {
     s
 }
 
+const PHONE: [&str; 13] = [
+    "rest",
+    "tilt",
+    "flip",
+    "press",
+    "waves",
+    "dial",
+    "asleep",
+    "wake",
+    "shake",
+    "swap_out",
+    "swap_in",
+    "back_flat",
+    "back_three_quarter",
+];
+
+fn phone(name: &str) -> CapScene {
+    let mut s = scene();
+    s.set_device(Device::Phone);
+    let run = |s: &mut CapScene, n: usize| {
+        for _ in 0..n {
+            s.step(1.0 / 60.0);
+        }
+    };
+    match name {
+        "tilt" => settle(&mut s, [0.0, 0.0, 0.0, 0.35, -0.25, 0.9], 40, 120),
+        "flip" | "back_flat" => settle(&mut s, [0.0, 0.0, 0.0, 0.05, 0.0, -1.0], 40, 120),
+        "back_three_quarter" => {
+            settle(&mut s, [0.0, 0.0, 0.0, 0.55, 0.35, -0.75], 40, 120);
+            s.motion.q = s.motion.q.map(|q| glam::DQuat::from_rotation_z(0.6) * q);
+        }
+        "asleep" => {
+            s.searching = true;
+            run(&mut s, 90);
+        }
+        "wake" => settle(&mut s, REST, 40, 13),
+        "dial" => {
+            settle(&mut s, REST, 40, 120);
+            for k in 0..30 {
+                s.motion
+                    .push([0.0, 0.0, 70.0, 0.0, 0.0, 1.0], 0.1 + k as f64 * 0.02);
+                if k == 24 {
+                    s.motion.mark();
+                }
+                s.step(1.0 / 52.0);
+            }
+        }
+        _ => settle(&mut s, REST, 40, 120),
+    }
+    match name {
+        "press" => {
+            s.set_pressed(true);
+            run(&mut s, 12);
+        }
+        "waves" => {
+            s.waves.add(1.0);
+            run(&mut s, 24);
+        }
+        "shake" => {
+            s.react(Reaction::Shake);
+            run(&mut s, 4);
+        }
+        "swap_out" => {
+            s.set_device(Device::Cap);
+            run(&mut s, 8);
+        }
+        "swap_in" => {
+            s.set_device(Device::Cap);
+            run(&mut s, 27);
+        }
+        _ => {}
+    }
+    if name.starts_with("back") {
+        s.resize(W as f32, H as f32, egui::pos2(640.0, 400.0), 300.0);
+    }
+    s
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let dir = PathBuf::from(
@@ -92,6 +170,16 @@ fn main() {
         let s = pose(name);
         let rgba = r.render(&s, W, H).expect("render");
         let path = dir.join(format!("rust_{name}.png"));
+        image::save_buffer(&path, &rgba, W, H, image::ColorType::Rgba8).expect("png");
+        println!("wrote {}", path.display());
+    }
+
+    for name in PHONE {
+        if only.as_deref().is_some_and(|o| o != "phone" && o != name) {
+            continue;
+        }
+        let rgba = r.render(&phone(name), W, H).expect("render");
+        let path = dir.join(format!("phone_{name}.png"));
         image::save_buffer(&path, &rgba, W, H, image::ColorType::Rgba8).expect("png");
         println!("wrote {}", path.display());
     }

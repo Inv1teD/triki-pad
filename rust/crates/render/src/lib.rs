@@ -11,13 +11,14 @@ mod geometry;
 mod gpu;
 pub mod headless;
 mod motion;
+mod phone;
 mod scene;
 mod textures;
 mod waves;
 
 pub use dial::Dial;
 pub use motion::{Motion, MotionFrame};
-pub use scene::CapScene;
+pub use scene::{CapScene, Device, Reaction};
 pub use waves::{Wave, Waves};
 
 use gpu::{FrameData, Gpu};

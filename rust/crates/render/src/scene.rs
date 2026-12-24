@@ -1,15 +1,34 @@
 use crate::dial::{Dial, DialUpdate, LED};
 use crate::geometry::{MAT_BOARD, MAT_BULB, part_table};
-use crate::gpu::FrameData;
+use crate::gpu::{FrameData, FrameUniform};
 use crate::motion::Motion;
+use crate::phone;
 use crate::waves::Waves;
-use glam::{DMat3, DMat4, DQuat, DVec3, DVec4};
+use glam::{DMat3, DMat4, DQuat, DVec2, DVec3, DVec4};
 use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::{Arc, Mutex};
 
+const FLOOR: f64 = -0.33;
 const CAMERA: DVec3 = DVec3::new(0.0, 7.1, 5.0);
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Device {
+    #[default]
+    Cap,
+    Phone,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reaction {
+    Shake,
+    Flip,
+    Tap,
+}
+
+const SWAP: f64 = 0.6;
+
 pub struct CapScene {
+    pub device: Device,
     pub motion: Motion,
     pub waves: Waves,
     pub dial: Dial,
@@ -36,6 +55,12 @@ pub struct CapScene {
     body_pos: DVec3,
     face_z: f64,
     face_scale: DVec3,
+    from: Device,
+    swap: f64,
+    tick: f64,
+    react: [f64; 3],
+    search: f64,
+    pulse: f64,
 }
 
 impl Default for CapScene {
@@ -47,6 +72,7 @@ impl Default for CapScene {
 impl CapScene {
     pub fn new() -> Self {
         Self {
+            device: Device::Cap,
             motion: Motion::new(),
             waves: Waves::new(),
             dial: Dial::new(),
@@ -73,6 +99,12 @@ impl CapScene {
             body_pos: DVec3::ZERO,
             face_z: 0.0,
             face_scale: DVec3::ONE,
+            from: Device::Cap,
+            swap: 1.0,
+            tick: 0.0,
+            react: [0.0; 3],
+            search: 0.0,
+            pulse: 0.0,
         }
     }
 
@@ -82,6 +114,42 @@ impl CapScene {
         self.radius = radius.max(1.0);
         self.ring_radius = radius as f64 * 1.2;
         self.still = 0.0;
+    }
+
+    pub fn set_device(&mut self, device: Device) {
+        if device == self.device {
+            return;
+        }
+        let shown = self.shown();
+        self.device = device;
+        self.still = 0.0;
+        if self.time == 0.0 {
+            self.from = device;
+            return;
+        }
+        if device == shown || self.swap >= 0.5 {
+            self.swap = 1.0 - self.swap;
+        }
+        self.from = if device == shown {
+            other(device)
+        } else {
+            shown
+        };
+    }
+
+    pub fn react(&mut self, kind: Reaction) {
+        if self.device == Device::Phone {
+            self.react[kind as usize] = 1.0;
+            self.still = 0.0;
+        }
+    }
+
+    fn shown(&self) -> Device {
+        if self.swap < 0.5 {
+            self.from
+        } else {
+            self.device
+        }
     }
 
     pub fn set_sensor(&mut self, mount: f64, over: bool) {
@@ -146,7 +214,11 @@ impl CapScene {
             }
             let (mount, align) = (self.mount, self.align);
             let dial = &mut self.dial;
+            let tick = &mut self.tick;
             let (m, l) = self.motion.sample(dt, |f| {
+                if f.hit {
+                    *tick = 1.0;
+                }
                 dial.follow(heading(mount, f.q) + align, f.turn, f.hit)
             });
             let rz = DQuat::from_rotation_z(self.align);
@@ -160,6 +232,12 @@ impl CapScene {
                 * DQuat::from_rotation_z((t * 0.23).sin() * 0.5 - self.mount);
             self.wake = (self.wake - dt * 2.5).max(0.0);
         }
+        self.swap = (self.swap + dt / SWAP).min(1.0);
+        self.react = self.react.map(|r| fade(r, dt * 4.0));
+        let seeking = self.asleep && self.searching;
+        self.search +=
+            ((if seeking { 1.0 } else { 0.0 }) - self.search) * (1.0 - (-dt * 5.0).exp());
+        self.pulse = (self.pulse + dt * 0.55).fract();
         let before = self.body_q;
         self.body_q = if self.wake >= 1.0 {
             q
@@ -182,6 +260,9 @@ impl CapScene {
         self.face_z = -p.0 * 0.13;
         self.face_scale = DVec3::new(1.0 + p.0 * 0.012, 1.0 + p.0 * 0.012, 1.0 - p.0 * 0.12);
         self.turning *= (-dt * 6.0).exp();
+
+        let ticking = self.tick;
+        self.tick = fade(self.tick, dt * 7.0);
 
         let rest = if self.asleep {
             if self.searching {
@@ -221,7 +302,10 @@ impl CapScene {
             || self.speed.length_squared() > 1e-4
             || self.press.1.abs() > 0.01
             || (self.led - rest).abs() > 0.004
-            || self.wake < 1.0;
+            || self.wake < 1.0
+            || self.swap < 1.0
+            || ticking > 0.0
+            || self.react.iter().any(|r| *r > 0.0);
         self.still = if moving { 0.0 } else { self.still + dt };
         self.still < 0.3
     }
@@ -271,7 +355,15 @@ impl CapScene {
                 DQuat::from_rotation_z(self.mount) * DQuat::from_rotation_y(self.turning),
             )
             * DMat4::from_scale(self.face_scale);
-        let shell = world * body * face;
+        let (scale, lift) = self.swapping();
+        let swap = DMat4::from_translation(DVec3::Z * lift)
+            * DMat4::from_rotation_z(lift)
+            * DMat4::from_scale(DVec3::splat(scale));
+        let shell = if scale < 1.0 {
+            world * swap * body * face
+        } else {
+            world * body * face
+        };
         let back = shell
             * DMat4::from_translation(DVec3::new(0.0, 0.0, 0.035))
             * DMat4::from_rotation_x(PI);
@@ -370,8 +462,113 @@ impl CapScene {
             let c = view_proj * p.as_vec3().extend(1.0);
             c.z / c.w
         };
+        out.phone = self.shown() == Device::Phone;
+        if out.phone {
+            u.lamp_col = [0.0, 0.0, 0.0, 1.6];
+            self.fill_phone(u, world * swap, scale, lift);
+        } else if scale < 1.0 {
+            u.shadow[3] *= scale as f32;
+            u.misc[2] *= scale as f32;
+            u.halo[3] *= scale as f32;
+            u.misc[3] *= scale as f32;
+        }
         out.flare_first = ndc_z(flare) > ndc_z(back.transform_point3(DVec3::ZERO));
     }
+
+    fn swapping(&self) -> (f64, f64) {
+        let t = (2.0 * self.swap - 1.0).abs();
+        let s = (t * t * (3.0 - 2.0 * t)).max(0.002);
+        (s, (1.0 - s) * 0.6)
+    }
+
+    fn fill_phone(&self, u: &mut FrameUniform, root: DMat4, scale: f64, lift: f64) {
+        let half = phone::HALF.as_dvec3();
+        let turn =
+            self.body_q * DQuat::from_rotation_z(self.mount) * DQuat::from_rotation_y(self.turning);
+        let (x, y, z) = (turn * DVec3::X, turn * DVec3::Y, turn * DVec3::Z);
+        let tall = x.z.abs() * half.x + y.z.abs() * half.y + z.z.abs() * half.z;
+        let rest = half.z + phone::BUMP as f64;
+        let above = (tall - half.z).max(0.0) * 0.62;
+        let dip = self.press.0 * 0.05;
+        let at = self.body_pos + DVec3::Z * (FLOOR + 0.05 + rest + above - dip);
+        let model = root * DMat4::from_rotation_translation(turn, at);
+        let n = DMat3::from_mat4(model).inverse().transpose();
+        u.model_phone = model.as_mat4().to_cols_array_2d();
+        u.nrm_phone =
+            [n.x_axis, n.y_axis, n.z_axis].map(|c| [c.x as f32, c.y as f32, c.z as f32, 0.0]);
+
+        let flat = |v: DVec3| DVec2::new(v.x, v.y);
+        let (fx, fy, fz) = (flat(x), flat(y), flat(z));
+        let along = if fx.length_squared() > fy.length_squared() {
+            fx.normalize_or(DVec2::X)
+        } else {
+            -fy.normalize_or(DVec2::Y).perp()
+        };
+        let reach = |d: DVec2| {
+            fx.dot(d).abs() * half.x + fy.dot(d).abs() * half.y + fz.dot(d).abs() * half.z
+        };
+        let high = (above + self.body_pos.z.max(0.0) + lift).min(1.0);
+        u.foot_at = [
+            (self.body_pos.x + 0.02) as f32,
+            (self.body_pos.y - 0.02) as f32,
+            along.x as f32,
+            along.y as f32,
+        ];
+        u.foot_size = [
+            (reach(along) * scale) as f32,
+            (reach(along.perp()) * scale) as f32,
+            (0.07 + high * 0.45) as f32,
+            (0.92 * scale / (1.0 + high * 1.2)) as f32,
+        ];
+
+        let yaw = heading(self.mount, self.body_q) - FRAC_PI_2;
+        let up = turn.inverse() * DVec3::Z;
+        let d = &self.dial;
+        let run = phone::wrap(d.from - d.pointer);
+        let scan = FRAC_PI_2 + (self.time * 1.5).sin() * 1.75;
+        let [shake, flip, tap] = self.react;
+        u.scr = [
+            self.wake as f32,
+            self.press.0.clamp(0.0, 1.3) as f32,
+            self.search as f32,
+            (scan - yaw) as f32,
+        ];
+        u.scr2 = [
+            (FRAC_PI_2 - yaw) as f32,
+            run as f32,
+            (self.tick * self.tick) as f32,
+            0.0,
+        ];
+        u.scr3 = [
+            (d.live * (0.5 + 0.5 * d.charge)) as f32,
+            (up.x * 0.2) as f32,
+            (up.y * 0.2) as f32,
+            self.pulse as f32,
+        ];
+        let under = (-z.z).max(0.0);
+        let spill = self.led * 0.32
+            + flip * flip * 0.5
+            + shake * 0.3
+            + under * self.wake * 0.14 / (1.0 + high * 5.0);
+        u.scr4 = [
+            (shake * shake) as f32,
+            (flip * flip) as f32,
+            tap as f32,
+            (spill * scale) as f32,
+        ];
+    }
+}
+
+fn other(device: Device) -> Device {
+    match device {
+        Device::Cap => Device::Phone,
+        Device::Phone => Device::Cap,
+    }
+}
+
+fn fade(x: f64, rate: f64) -> f64 {
+    let x = x * (-rate).exp();
+    if x > 0.01 { x } else { 0.0 }
 }
 
 fn frustum(l: f64, r: f64, b: f64, t: f64, n: f64, f: f64) -> DMat4 {
@@ -460,6 +657,98 @@ mod tests {
         s.set_sensor(m, true);
         assert!((s.mirror(s.mirror(m)) - m).abs() < 1e-12);
         assert!(s.motion.over);
+    }
+
+    fn phone() -> CapScene {
+        let mut s = scene();
+        s.set_device(Device::Phone);
+        s.asleep = false;
+        for _ in 0..30 {
+            s.motion.push([0.0, 0.0, 0.0, 0.0, 0.0, 1.0], 0.0);
+        }
+        s
+    }
+
+    fn settles(s: &mut CapScene) -> bool {
+        (0..900).any(|_| !s.step(1.0 / 60.0))
+    }
+
+    #[test]
+    fn phone_sleeps_when_awake_and_still() {
+        let mut s = phone();
+        assert!(settles(&mut s));
+        for kind in [Reaction::Shake, Reaction::Flip, Reaction::Tap] {
+            s.react(kind);
+            assert!(s.step(1.0 / 60.0));
+            assert!(settles(&mut s));
+        }
+        s.motion.mark();
+        assert!(settles(&mut s));
+    }
+
+    #[test]
+    fn cap_ignores_reactions() {
+        let mut s = scene();
+        s.react(Reaction::Shake);
+        assert_eq!(s.react, [0.0; 3]);
+    }
+
+    #[test]
+    fn swap_runs_and_finishes() {
+        let mut s = phone();
+        assert_eq!(s.shown(), Device::Phone);
+        assert!(settles(&mut s));
+        s.set_device(Device::Cap);
+        assert_eq!(s.shown(), Device::Phone);
+        for _ in 0..30 {
+            assert!(s.step(1.0 / 60.0));
+        }
+        assert_eq!(s.shown(), Device::Cap);
+        assert!(settles(&mut s));
+        assert_eq!(s.swapping(), (1.0, 0.0));
+    }
+
+    #[test]
+    fn swap_turns_back_without_a_jump() {
+        for steps in [6, 28] {
+            let mut s = phone();
+            s.step(1.0 / 60.0);
+            s.set_device(Device::Cap);
+            for _ in 0..steps {
+                s.step(1.0 / 60.0);
+            }
+            let (shown, before) = (s.shown(), s.swapping().0);
+            s.set_device(Device::Phone);
+            assert_eq!(s.shown(), shown);
+            assert!((s.swapping().0 - before).abs() < 1e-9);
+            assert!(settles(&mut s));
+            assert_eq!(s.shown(), Device::Phone);
+        }
+    }
+
+    #[test]
+    fn phone_uniform_is_finite_in_any_pose() {
+        for a in [
+            [0.0, 0.0, 1.0],
+            [0.0, 1.0, 0.0],
+            [1.0, 0.0, 0.0],
+            [0.0, 0.0, -1.0],
+        ] {
+            let mut s = scene();
+            s.set_device(Device::Phone);
+            s.asleep = false;
+            for _ in 0..30 {
+                s.motion.push([0.0, 0.0, 0.0, a[0], a[1], a[2]], 0.0);
+            }
+            s.step(0.016);
+            s.set_device(Device::Cap);
+            for _ in 0..40 {
+                s.step(0.016);
+                let d = s.frame_data();
+                let all: &[f32] = bytemuck::cast_slice(bytemuck::bytes_of(&d.uniform));
+                assert!(all.iter().all(|x| x.is_finite()));
+            }
+        }
     }
 
     #[test]

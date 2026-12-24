@@ -158,6 +158,10 @@ impl SystemMouse {
     }
 }
 
+pub fn natural_scroll() -> bool {
+    true
+}
+
 pub fn launch(target: &str) -> Result<(), String> {
     // SAFETY: звичайний виклик Win32 без вказівників.
     unsafe {

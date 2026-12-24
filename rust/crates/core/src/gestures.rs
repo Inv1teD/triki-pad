@@ -1,4 +1,6 @@
 use crate::pymath::{dist3, hypot3};
+use crate::trackpad::{TOUCH_SIZE, Touch};
+use crate::trust::PROOF_SIZE;
 use std::collections::HashSet;
 
 pub const RATE: f64 = 52.0;
@@ -35,11 +37,29 @@ pub struct Frame {
 #[derive(Default)]
 pub struct FrameParser {
     buf: Vec<u8>,
+    phone: bool,
+    touches: Vec<Touch>,
+    proof: Option<Vec<u8>>,
 }
 
 impl FrameParser {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn for_phone() -> Self {
+        Self {
+            phone: true,
+            ..Self::default()
+        }
+    }
+
+    pub fn take_proof(&mut self) -> Option<Vec<u8>> {
+        self.proof.take()
+    }
+
+    pub fn take_touches(&mut self) -> Vec<Touch> {
+        std::mem::take(&mut self.touches)
     }
 
     pub fn feed(&mut self, data: &[u8]) -> Vec<Frame> {
@@ -70,6 +90,21 @@ impl FrameParser {
                         break;
                     }
                     i += 5;
+                }
+                0x24 if self.phone => {
+                    if self.buf.len() - i < PROOF_SIZE {
+                        break;
+                    }
+                    self.proof = Some(self.buf[i..i + PROOF_SIZE].to_vec());
+                    i += PROOF_SIZE;
+                }
+                0x23 if self.phone => {
+                    if self.buf.len() - i < TOUCH_SIZE {
+                        break;
+                    }
+                    self.touches
+                        .extend(Touch::parse(&self.buf[i..i + TOUCH_SIZE]));
+                    i += TOUCH_SIZE;
                 }
                 _ => i += 1,
             }

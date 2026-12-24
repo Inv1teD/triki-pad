@@ -136,6 +136,19 @@ Window -> background: `{"do": "ready" | "toggle" | "action" | "profile" | "profi
 The window process itself serves what `window.py`'s `Bridge` served: app list, icons and the file
 picker, by calling `triki_platform` directly.
 
+## iPhone
+
+`../ios` is a BLE peripheral with the cap's protocol, recognised by its own service UUID; packets are in
+[`../ios/README.md`](../ios/README.md). On top of the cap's stream:
+
+- `crates/core/src/trackpad.rs` turns touch packets into pointer, button and scroll events: playout by the
+  phone's timestamps, acceleration by finger speed in mm/s, scroll inertia. The phone recognises the taps.
+- `crates/core/src/trust.rs` checks the phone's Ed25519 signature over a fresh challenge. Until its key is
+  approved on the computer (`phones.json`), it can't use the trackpad. Packets after that are not signed, and
+  ordinary gestures are accepted without a key, as from a cap.
+- `{"type": "state", "trackpad": bool}` and `{"type": "trust", "code"}` go to the window;
+  `{"do": "trackpad" | "trust", "on"}` come back. The Python version has none of this.
+
 ## Conventions
 
 - Rust 2024, stable toolchain.

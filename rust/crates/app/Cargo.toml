@@ -21,6 +21,7 @@ tray-icon = "0.28"
 winit = "0.30"
 tiny-skia = "0.12"
 uuid = "1.29.3"
+getrandom = "0.4"
 
 [build-dependencies]
 winresource = "0.1"

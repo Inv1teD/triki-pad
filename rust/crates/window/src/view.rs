@@ -1,6 +1,7 @@
 use egui::epaint::Shadow;
 use egui::{Align2, Color32, Pos2, Rect, Sense, Ui, Vec2, pos2, vec2};
 use serde_json::json;
+use triki_render::Device;
 
 use crate::app::{App, Ev};
 use crate::draw::{bezier, clamped, grad_fill, grad_stroke, ring, text_at, text_width};
@@ -257,7 +258,11 @@ impl App {
             Some((_, key)) => self.t(if key == "m_drag" {
                 "m_drag_title"
             } else {
-                "m_note"
+                if self.trackpad().is_some() {
+                    "trackpad_title"
+                } else {
+                    "m_note"
+                }
             }),
             None => problem.cloned().unwrap_or_default(),
         };
@@ -734,7 +739,7 @@ impl App {
             .ctx()
             .animate_bool_with_time(egui::Id::unique("stage-buttons"), !asleep, 0.3);
         let compact = win.width() < 1150.0;
-        if show > 0.0 && !asleep {
+        if show > 0.0 && !asleep && self.scene.device == Device::Cap {
             for (id, icon, key, title, right) in [
                 ("flip", "flip", "flip", "flip_title", false),
                 ("align", "align", "align", "align_title", true),
@@ -774,7 +779,7 @@ impl App {
             }
         }
 
-        if self.config.mouse && !asleep {
+        if (self.config.mouse || self.trackpad().is_some()) && !asleep {
             self.mouse_bar(ui, ev);
         }
         let _ = now;
@@ -784,14 +789,30 @@ impl App {
     fn mouse_bar(&self, ui: &Ui, ev: &mut Vec<Ev>) {
         let stage = self.stage;
         let p = ui.painter();
-        let by = self.config.mouse_by.as_str();
-        let lead = self.t("mouse");
+        let trackpad = self.trackpad();
+        let by = match trackpad {
+            Some(true) => "trackpad",
+            Some(false) => "",
+            None => self.config.mouse_by.as_str(),
+        };
+        let lead = self.t(if trackpad.is_some() {
+            "trackpad"
+        } else {
+            "mouse"
+        });
         let lead_w = 9.0 + 16.0 + 7.0 + text_width(p, &lead, regular(13.0)) + 10.0;
-        let options = [
-            ("", "mouse_off", None),
-            ("tilt", "mouse_tilt", Some("mouse_tilt_title")),
-            ("turn", "mouse_turn", Some("mouse_turn_title")),
-        ];
+        let options: &[(&str, &str, Option<&str>)] = if trackpad.is_some() {
+            &[
+                ("", "mouse_off", None),
+                ("trackpad", "trackpad_on", Some("trackpad_title")),
+            ]
+        } else {
+            &[
+                ("", "mouse_off", None),
+                ("tilt", "mouse_tilt", Some("mouse_tilt_title")),
+                ("turn", "mouse_turn", Some("mouse_turn_title")),
+            ]
+        };
         let widths: Vec<f32> = options
             .iter()
             .map(|(k, key, _)| {
@@ -851,7 +872,9 @@ impl App {
                 color,
             );
             if resp.clicked() {
-                ev.push(Ev::Send(if key.is_empty() {
+                ev.push(Ev::Send(if trackpad.is_some() {
+                    json!({"do": "trackpad", "on": !key.is_empty()})
+                } else if key.is_empty() {
                     json!({"do": "set", "mouse": false})
                 } else {
                     json!({"do": "set", "mouse": true, "mouse_by": key})

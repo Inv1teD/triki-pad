@@ -53,6 +53,24 @@ if running { ctx.request_repaint(); }   // else: sleep until a frame arrives or 
 
 `scene.dial.enabled = config.enabled` -> `scene.dial.enabled = ...`.
 
+## The phone (Rust only)
+
+`Device::{Cap, Phone}` picks the body drawn in the middle; the ring, floor and motion are shared.
+
+* `set_device(&mut self, device: Device)`: before the first `step` it takes effect at once, later it
+  runs a 0.6 s swap (the old body shrinks away, the new one grows in). Calling it again mid-swap turns
+  the swap back without a jump. `scene.device` is the chosen device; read it, but set it only through this.
+* `react(&mut self, kind: Reaction)`: `Reaction::{Shake, Flip, Tap}` flash the phone's screen. No effect
+  on the cap. Call it when the gesture arrives, then `ctx.request_repaint()`.
+* Everything else on the screen follows existing state: `searching` (radar sweep in step with the ring),
+  `asleep` -> awake (lights up from the centre), `set_pressed` and `waves` (ripples), `motion.mark()`
+  (tick), the turn progress of `dial`, tilt (the dot) and `dial.enabled` (green or white).
+* Phone axes are the sensor's: +x right, +y top, +z out of the screen. Use `mount` 0.
+* `step` returns false for an awake, still phone, as for the cap.
+
+The mesh is in `src/phone.rs`, the screen and materials in `src/shaders/phone.wgsl` (appended to
+`scene.wgsl`). `cargo run -p triki-render --example snapshot -- <dir> phone` renders its poses.
+
 ## `Motion` (motion.js)
 
 `new()`, `reset()`, `turn_over()`, `ready() -> bool`, `push(&mut self, frame: [f64; 6], turn: f64)`

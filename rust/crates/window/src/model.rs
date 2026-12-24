@@ -176,6 +176,7 @@ pub struct LinkState {
     pub toggle: String,
     pub name: String,
     pub battery: Option<i64>,
+    pub trackpad: Option<bool>,
 }
 
 impl LinkState {
@@ -186,6 +187,7 @@ impl LinkState {
             toggle: text(v, "toggle").unwrap_or_default(),
             name: text(v, "name").unwrap_or_default(),
             battery: int(v, "battery"),
+            trackpad: flag(v, "trackpad"),
         }
     }
 }
