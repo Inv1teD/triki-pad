@@ -1,4 +1,4 @@
-use crate::mouse::{MouseBackend, NoMouse, ScrollPhase};
+use crate::mouse::{Axis, MouseBackend, NoMouse, ScrollPhase, SwipePhase, System};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -14,6 +14,7 @@ const GAP: f64 = 0.05;
 const FLING: f64 = 50.0;
 const REST: f64 = 20.0;
 const DECAY: f64 = 0.998;
+const ENOUGH: f64 = 0.2;
 
 const POINTER_GAIN: &[(f64, f64)] = &[
     (0.0, 2.8),
@@ -35,6 +36,9 @@ pub enum Touch {
     Button { t: u16, right: bool, press: Press },
     Request { on: bool },
     Down { t: u16 },
+    Swipe { t: u16, axis: Axis, mm: f64 },
+    SwipeEnd { t: u16, cancelled: bool },
+    Edge { t: u16 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,6 +72,21 @@ impl Touch {
                 },
             },
             5 => Touch::Request { on: a == 1 },
+            7 => Touch::Swipe {
+                t,
+                axis: match b {
+                    1 => Axis::Horizontal,
+                    2 => Axis::Vertical,
+                    3 => Axis::Pinch,
+                    _ => return None,
+                },
+                mm: x,
+            },
+            8 => Touch::SwipeEnd {
+                t,
+                cancelled: a != 0,
+            },
+            9 if a == 1 => Touch::Edge { t },
             6 => Touch::Down { t },
             _ => return None,
         })
@@ -79,7 +98,10 @@ impl Touch {
             | Touch::Scroll { t, .. }
             | Touch::ScrollEnd { t, .. }
             | Touch::Button { t, .. }
-            | Touch::Down { t } => Some(t),
+            | Touch::Down { t }
+            | Touch::Swipe { t, .. }
+            | Touch::SwipeEnd { t, .. }
+            | Touch::Edge { t } => Some(t),
             Touch::Request { .. } => None,
         }
     }
@@ -137,6 +159,9 @@ enum Act {
     Scroll([f64; 2]),
     ScrollEnd([f64; 2]),
     Button(bool, Press),
+    Swipe(Axis, [f64; 2]),
+    SwipeEnd(Option<f64>),
+    Edge,
     Stop,
 }
 
@@ -144,6 +169,21 @@ struct Item {
     start: f64,
     due: f64,
     act: Act,
+}
+
+fn full_swipe(axis: Axis) -> f64 {
+    match axis {
+        Axis::Horizontal => 45.0,
+        Axis::Vertical => 35.0,
+        Axis::Pinch => 30.0,
+    }
+}
+
+struct Swipe {
+    axis: Axis,
+    progress: f64,
+    fluid: bool,
+    fired: bool,
 }
 
 #[derive(Default)]
@@ -163,6 +203,8 @@ pub struct Pad {
     last_due: f64,
     moves: History,
     scrolls: History,
+    swipes: History,
+    swipe: Option<Swipe>,
     move_rest: [f64; 2],
     scroll_rest: [f64; 2],
     flow: Flow,
@@ -193,6 +235,8 @@ impl Pad {
             last_due: 0.0,
             moves: History::default(),
             scrolls: History::default(),
+            swipes: History::default(),
+            swipe: None,
             move_rest: [0.0; 2],
             scroll_rest: [0.0; 2],
             flow: Flow::default(),
@@ -248,10 +292,28 @@ impl Pad {
                 self.scrolls.0.clear();
                 Act::ScrollEnd(v)
             }
+            Touch::Swipe { axis, mm, .. } => {
+                let part = mm / full_swipe(axis);
+                self.swipes.push(time, part, 0.0);
+                start = self.last_due.max(due - GAP);
+                Act::Swipe(axis, [part, 0.0])
+            }
+            Touch::SwipeEnd { cancelled, .. } => {
+                let fresh = self.swipes.0.back().is_some_and(|s| time - s.0 < GAP);
+                let speed = if fresh {
+                    self.swipes.velocity()[0]
+                } else {
+                    0.0
+                };
+                self.swipes.0.clear();
+                Act::SwipeEnd((!cancelled).then_some(speed))
+            }
+            Touch::Edge { .. } => Act::Edge,
             Touch::Button { right, press, .. } => Act::Button(right, press),
             Touch::Down { .. } => {
                 self.moves.0.clear();
                 self.scrolls.0.clear();
+                self.swipes.0.clear();
                 Act::Stop
             }
             Touch::Request { .. } => return,
@@ -278,7 +340,7 @@ impl Pad {
     pub fn tick(&mut self, now: f64) {
         let dt = (now - self.ticked).clamp(0.0, 0.05);
         self.ticked = now;
-        let (mut mv, mut sc) = ([0.0, 0.0], [0.0, 0.0]);
+        let (mut mv, mut sc, mut sw) = ([0.0; 2], [0.0; 2], None::<(Axis, f64)>);
         while let Some(item) = self.queue.front_mut() {
             let part = if now >= item.due {
                 1.0
@@ -288,9 +350,14 @@ impl Pad {
                 break;
             };
             match &mut item.act {
-                Act::Move(d) | Act::Scroll(d) if part < 1.0 => {
+                Act::Move(d) | Act::Scroll(d) | Act::Swipe(_, d) if part < 1.0 => {
                     let taken = d.map(|v| v * part);
                     *d = [d[0] - taken[0], d[1] - taken[1]];
+                    if let Act::Swipe(axis, _) = item.act {
+                        sw = Some((axis, sw.map_or(0.0, |s| s.1) + taken[0]));
+                        item.start = now;
+                        break;
+                    }
                     let sum = if matches!(item.act, Act::Move(_)) {
                         &mut mv
                     } else {
@@ -313,6 +380,12 @@ impl Pad {
                     self.scroll(std::mem::take(&mut sc));
                     self.end_scroll(v);
                 }
+                Act::Swipe(axis, d) => sw = Some((axis, sw.map_or(0.0, |s| s.1) + d[0])),
+                Act::SwipeEnd(speed) => {
+                    self.swipe_by(sw.take());
+                    self.end_swipe(speed);
+                }
+                Act::Edge => self.backend.system(System::Notifications),
                 Act::Button(right, press) => {
                     self.move_by(std::mem::take(&mut mv));
                     self.button(right, press);
@@ -326,6 +399,7 @@ impl Pad {
         }
         self.move_by(mv);
         self.scroll(sc);
+        self.swipe_by(sw);
         self.coast(dt);
     }
 
@@ -334,6 +408,50 @@ impl Pad {
         if x != 0 || y != 0 {
             self.backend.move_by(x, y);
         }
+    }
+
+    fn swipe_by(&mut self, step: Option<(Axis, f64)>) {
+        let Some((axis, part)) = step else { return };
+        if self.swipe.as_ref().is_some_and(|s| s.axis != axis) {
+            self.end_swipe(None);
+        }
+        let phase = if self.swipe.is_some() {
+            SwipePhase::Changed
+        } else {
+            SwipePhase::Began
+        };
+        let fluid = self.backend.follows(axis);
+        let swipe = self.swipe.get_or_insert(Swipe {
+            axis,
+            progress: 0.0,
+            fluid,
+            fired: false,
+        });
+        swipe.progress += part;
+        if swipe.fluid {
+            self.backend.swipe(axis, swipe.progress, phase);
+        } else if !swipe.fired && swipe.progress.abs() >= ENOUGH {
+            swipe.fired = true;
+            self.backend.system(match (axis, swipe.progress > 0.0) {
+                (Axis::Horizontal, true) => System::PreviousDesktop,
+                (Axis::Horizontal, false) => System::NextDesktop,
+                (Axis::Vertical, true) => System::Overview,
+                (Axis::Vertical, false) => System::AppWindows,
+                (Axis::Pinch, true) => System::ShowDesktop,
+                (Axis::Pinch, false) => System::Apps,
+            });
+        }
+    }
+
+    fn end_swipe(&mut self, speed: Option<f64>) {
+        let Some(swipe) = self.swipe.take().filter(|s| s.fluid) else {
+            return;
+        };
+        let phase = match speed {
+            Some(v) if v * swipe.progress >= 0.0 => SwipePhase::Ended(v),
+            _ => SwipePhase::Cancelled,
+        };
+        self.backend.swipe(swipe.axis, swipe.progress, phase);
     }
 
     fn button(&mut self, right: bool, press: Press) {
@@ -419,6 +537,8 @@ impl Pad {
         }
         self.end_scroll([0.0, 0.0]);
         self.stop_momentum();
+        self.end_swipe(None);
+        self.swipes.0.clear();
         self.moves.0.clear();
         self.scrolls.0.clear();
         self.move_rest = [0.0, 0.0];

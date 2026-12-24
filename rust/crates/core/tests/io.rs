@@ -296,6 +296,7 @@ struct FakeLink {
     paused: AtomicBool,
     name: Mutex<String>,
     closed: AtomicUsize,
+    judged: Mutex<Vec<(String, triki_core::trust::Verdict)>>,
 }
 
 struct SharedLink(Arc<FakeLink>);
@@ -309,6 +310,9 @@ impl LinkControl for SharedLink {
     }
     fn name(&self) -> String {
         self.0.name.lock().unwrap().clone()
+    }
+    fn judge(&self, key: &str, verdict: triki_core::trust::Verdict) {
+        self.0.judged.lock().unwrap().push((key.into(), verdict));
     }
     fn close(&self) {
         self.0.closed.fetch_add(1, Ordering::SeqCst);
@@ -424,6 +428,7 @@ impl H {
             paused: AtomicBool::new(false),
             name: Mutex::new("Triki 123".into()),
             closed: AtomicUsize::new(0),
+            judged: Mutex::default(),
         });
         let (tx, rx) = unbounded();
         let app = Self::make(&path, &tx, &link, &keys, &tray, &window, &mouse);
@@ -652,52 +657,6 @@ fn double_tap_on_the_phone_turns_on_the_trackpad() {
     assert_eq!(h.told("state")["trackpad"], false);
     h.press(2);
     h.work();
-    assert!(!h.app.touching(), "a phone without a proof is not let in");
-
-    let phone = |key: &str| {
-        Inbox::Phone(triki_core::trust::Phone {
-            key: key.into(),
-            code: "482913".into(),
-        })
-    };
-    h.tx.send(phone("aa")).unwrap();
-    h.tx.send(Inbox::Touch(Touch::Request { on: true }))
-        .unwrap();
-    h.work();
-    assert!(!h.app.touching());
-    assert_eq!(h.told("trust")["code"], "482913");
-    h.say(json!({"do": "trust", "on": false}));
-    h.tx.send(Inbox::Touch(Touch::Request { on: true }))
-        .unwrap();
-    h.work();
-    assert!(!h.app.touching());
-    assert_eq!(
-        h.told("trust")["code"],
-        Value::Null,
-        "asked once per connection"
-    );
-    h.say(json!({"do": "trust", "on": true}));
-    h.work();
-    assert!(!h.app.touching(), "nothing was asked, nothing to approve");
-    h.say(json!({"do": "trackpad", "on": true}));
-    h.say(json!({"do": "trust", "on": true}));
-    h.work();
-    assert!(h.app.touching());
-
-    h.start();
-    *h.link.name.lock().unwrap() = triki_core::app::PHONE.into();
-    h.app.on_status("connected", "64%");
-    h.tx.send(phone("bb")).unwrap();
-    h.tx.send(Inbox::Touch(Touch::Request { on: true }))
-        .unwrap();
-    h.work();
-    assert!(!h.app.touching(), "another key has to be approved too");
-    h.app.on_status("searching", "");
-    h.app.on_status("connected", "64%");
-    h.tx.send(phone("aa")).unwrap();
-    h.work();
-    h.press(2);
-    h.work();
     assert!(h.app.touching());
     assert_eq!(h.told("state")["trackpad"], true);
     h.press(1);
@@ -724,6 +683,62 @@ fn double_tap_on_the_phone_turns_on_the_trackpad() {
     assert!(!h.app.touching());
     h.press(2);
     assert_eq!(h.sent(), ["f20 down", "f20 up"]);
+}
+
+#[test]
+fn unknown_phone_is_asked_about_once_and_remembered() {
+    use triki_core::trust::{Phone, Verdict};
+    let mut h = H::new();
+    let phone = |key: &str, code: &str| {
+        Inbox::Phone(Phone {
+            key: key.into(),
+            code: code.into(),
+        })
+    };
+    let judged = |h: &H| h.link.judged.lock().unwrap().last().cloned().unwrap();
+    std::fs::create_dir_all(h.path.parent().unwrap()).unwrap();
+    std::fs::write(h.path.with_file_name("phones.json"), r#"["aa"]"#).unwrap();
+    h.start();
+    h.app.on_status("connecting", "");
+    h.tx.send(phone("aa", "482913")).unwrap();
+    h.work();
+    assert_eq!(
+        judged(&h),
+        ("aa".to_string(), Verdict::Unknown),
+        "2.1.0 approvals do not count"
+    );
+    assert_eq!(h.told("trust")["code"], "482913");
+    h.say(json!({"do": "trust", "on": true, "code": "111111"}));
+    h.work();
+    assert_eq!(
+        judged(&h).1,
+        Verdict::Unknown,
+        "an answer to another question"
+    );
+    h.say(json!({"do": "trust", "on": true, "code": "482913"}));
+    h.work();
+    assert_eq!(judged(&h), ("aa".to_string(), Verdict::Allowed));
+    assert_eq!(h.told("trust")["code"], Value::Null);
+
+    h.start();
+    h.app.on_status("connecting", "");
+    h.tx.send(phone("aa", "000001")).unwrap();
+    h.work();
+    assert_eq!(judged(&h), ("aa".to_string(), Verdict::Allowed));
+    h.app.on_status("searching", "");
+    h.tx.send(phone("bb", "000002")).unwrap();
+    h.work();
+    h.say(json!({"do": "trust", "on": false, "code": "000002"}));
+    h.work();
+    assert_eq!(judged(&h), ("bb".to_string(), Verdict::Refused));
+    h.tx.send(phone("bb", "000003")).unwrap();
+    h.work();
+    h.app.on_status("searching", "");
+    h.work();
+    assert_eq!(h.told("trust")["code"], Value::Null, "gone with the phone");
+    h.say(json!({"do": "trust", "on": true, "code": "000003"}));
+    h.work();
+    assert_eq!(judged(&h).1, Verdict::Unknown);
 }
 
 #[test]

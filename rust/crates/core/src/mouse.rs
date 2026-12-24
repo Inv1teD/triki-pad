@@ -36,6 +36,14 @@ pub trait MouseBackend: Send + 'static {
         self.button(false, true);
     }
 
+    fn follows(&self, _axis: Axis) -> bool {
+        false
+    }
+
+    fn swipe(&mut self, _axis: Axis, _progress: f64, _phase: SwipePhase) {}
+
+    fn system(&mut self, _what: System) {}
+
     fn scroll(&mut self, dx: i32, dy: i32, _phase: ScrollPhase) {
         if dy != 0 {
             self.wheel(dy * 3, false);
@@ -44,6 +52,32 @@ pub trait MouseBackend: Send + 'static {
             self.wheel(-dx * 3, true);
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Axis {
+    Horizontal,
+    Vertical,
+    Pinch,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SwipePhase {
+    Began,
+    Changed,
+    Ended(f64),
+    Cancelled,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum System {
+    Overview,
+    AppWindows,
+    PreviousDesktop,
+    NextDesktop,
+    Apps,
+    ShowDesktop,
+    Notifications,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

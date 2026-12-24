@@ -89,6 +89,7 @@ impl Aligner {
 }
 
 const LIFT: f64 = 0.3;
+const TRUST_WAIT: f64 = 0.7;
 
 enum Pick {
     Value(String),
@@ -707,6 +708,8 @@ impl App {
         let screen = ctx.content_rect();
         let rect = Rect::from_center_size(screen.center(), vec2(440.0, 264.0));
         backdrop(ctx, "trust-back", 1.0);
+        let now = ctx.input(|i| i.time);
+        let armed = now - *self.trust_at.get_or_insert(now) > TRUST_WAIT;
         let mut answer = ctx
             .input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
             .then_some(false);
@@ -762,13 +765,13 @@ impl App {
                 pill.text = Color32::from_rgb(0x11, 0x13, 0x15);
                 pill.strong = true;
                 pill.radius = 10.0;
-                if pill.draw(ui, yes, "trust-yes", 13.0).clicked() {
+                if pill.draw(ui, yes, "trust-yes", 13.0).clicked() && armed {
                     answer = Some(true);
                 }
             });
         if let Some(on) = answer {
             self.trust = None;
-            ev.push(Ev::Send(json!({"do": "trust", "on": on})));
+            ev.push(Ev::Send(json!({"do": "trust", "on": on, "code": code})));
         }
     }
 

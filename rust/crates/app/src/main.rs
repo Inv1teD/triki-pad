@@ -39,7 +39,11 @@ fn background() -> Result<(), String> {
     let event_loop = tray::event_loop()?;
     let tray_handle = tray::handle(&event_loop);
     let link_handle = link::LinkHandle::default();
-    let mut link = link::Link::start(&link_handle, inbox.clone());
+    let mut link = link::Link::start(
+        &link_handle,
+        inbox.clone(),
+        triki_platform::config_dir().join("computer.key"),
+    );
 
     let notes = inbox.clone();
     let keys = Keys::new(

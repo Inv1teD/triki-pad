@@ -69,6 +69,7 @@ pub struct App {
     pub picker: Option<Picker>,
     pub renamer: Option<Renamer>,
     pub trust: Option<String>,
+    pub trust_at: Option<f64>,
     pub adding: bool,
     pub aligner: Option<Aligner>,
     pub lang_menu: bool,
@@ -119,6 +120,7 @@ impl App {
             picker: None,
             renamer: None,
             trust: None,
+            trust_at: None,
             adding: false,
             aligner: None,
             lang_menu: false,
@@ -456,6 +458,7 @@ impl App {
             }
             Some("settings") => self.show_settings(ctx, &message, now),
             Some("trust") => {
+                self.trust_at = None;
                 self.trust = message
                     .get("code")
                     .and_then(Value::as_str)

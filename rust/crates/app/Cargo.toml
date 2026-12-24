@@ -27,4 +27,5 @@ getrandom = "0.4"
 winresource = "0.1"
 
 [dev-dependencies]
+triki-core = { workspace = true, features = ["testing"] }
 tokio = { version = "1", features = ["rt", "time", "macros", "test-util"] }

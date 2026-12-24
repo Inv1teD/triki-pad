@@ -4,7 +4,7 @@ use crate::gestures::{Frame, GESTURES, Recognizer, is_gesture};
 use crate::lang::{self, tr};
 use crate::mouse::{MODES, Pointer, TAKEN, is_button, is_taken};
 use crate::trackpad::{Touch, Trackpad};
-use crate::trust::Phone;
+use crate::trust::{Phone, Verdict};
 use indexmap::IndexMap;
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
@@ -15,6 +15,7 @@ pub const MOST_PROFILES: usize = 6;
 pub const LONGEST_NAME: usize = 20;
 pub const PHONE: &str = "iPhone";
 const PHONES: &str = "phones.json";
+const PHONES_VERSION: &str = "v2";
 pub const TRACKPAD_BY: &str = "click2";
 const BUTTON_ONLY: &[&str] = &["click", "click2", "click3", "hold"];
 
@@ -22,6 +23,7 @@ pub enum Inbox {
     Frame(Frame),
     Touch(Touch),
     Phone(Phone),
+    Missed,
     Status(String, String),
     Window(Value),
     Next,
@@ -38,7 +40,7 @@ pub trait LinkControl: Send {
     fn set_paused(&self, paused: bool);
     fn name(&self) -> String;
     fn set_trackpad(&self, _on: bool) {}
-    fn show_code(&self, _on: bool) {}
+    fn judge(&self, _key: &str, _verdict: Verdict) {}
     fn close(&self) {}
 }
 
@@ -84,7 +86,6 @@ pub struct App {
     phone: Option<Phone>,
     phones: Vec<String>,
     asking: bool,
-    refused: bool,
     link: Box<dyn LinkControl>,
     tray: Option<Box<dyn TrayView>>,
     window: Option<Box<dyn WindowPort>>,
@@ -184,11 +185,11 @@ impl App {
             phone: None,
             phones: std::fs::read_to_string(path.with_file_name(PHONES))
                 .ok()
-                .and_then(|t| serde_json::from_str(&t).ok())
+                .and_then(|t| serde_json::from_str::<HashMap<String, Vec<String>>>(&t).ok())
+                .and_then(|mut all| all.remove(PHONES_VERSION))
                 .unwrap_or_default(),
             path,
             asking: false,
-            refused: false,
             link,
             tray,
             window,
@@ -264,10 +265,15 @@ impl App {
                 }
             }
             Inbox::Phone(phone) => {
-                if self.on_phone() && self.phone.is_none() {
+                if self.phones.contains(&phone.key) {
+                    self.link.judge(&phone.key, Verdict::Allowed);
+                } else {
+                    self.link.judge(&phone.key, Verdict::Unknown);
                     self.phone = Some(phone);
+                    self.ask(true);
                 }
             }
+            Inbox::Missed => self.trackpad.release(),
             Inbox::Status(state, details) => self.on_status(&state, &details),
             Inbox::Window(m) => self.on_window(&m),
             Inbox::Next => self.next_profile(),
@@ -332,15 +338,7 @@ impl App {
     }
 
     fn set_touching(&mut self, on: bool) {
-        let mut on = on && self.on_phone() && self.flag("enabled");
-        if on && !self.trusted() {
-            on = false;
-            if self.phone.is_none() {
-                self.tell(json!({"type": "note", "text": tr("old_phone", &[])}));
-            } else if !self.refused {
-                self.ask(true);
-            }
-        }
+        let on = on && self.on_phone() && self.flag("enabled");
         self.link.set_trackpad(on);
         if on == self.touching {
             return;
@@ -352,21 +350,12 @@ impl App {
         self.show_state();
     }
 
-    fn trusted(&self) -> bool {
-        self.phone
-            .as_ref()
-            .is_some_and(|phone| self.phones.contains(&phone.key))
-    }
-
     fn ask(&mut self, on: bool) {
         if !on && !self.asking {
             return;
         }
         let code = self.phone.as_ref().filter(|_| on).map(|p| p.code.clone());
         self.asking = code.is_some();
-        self.link.show_code(self.asking);
-        self.recognizer.reset();
-        self.sender.release_all();
         if self.asking
             && let Some(w) = &mut self.window
         {
@@ -375,22 +364,31 @@ impl App {
         self.tell(json!({"type": "trust", "code": code}));
     }
 
-    fn answer(&mut self, yes: bool) {
-        if !self.asking {
+    fn answer(&mut self, yes: bool, code: &str) {
+        if !self.asking || self.phone.as_ref().is_none_or(|p| p.code != code) {
             return;
         }
         self.ask(false);
-        self.refused = !yes;
-        if yes && let Some(phone) = &self.phone {
-            self.phones.push(phone.key.clone());
-            let saved = std::fs::write(
-                self.path.with_file_name(PHONES),
-                json!(self.phones).to_string(),
-            );
+        let Some(phone) = self.phone.take() else {
+            return;
+        };
+        let verdict = if yes {
+            Verdict::Allowed
+        } else {
+            Verdict::Refused
+        };
+        self.link.judge(&phone.key, verdict);
+        if yes {
+            self.phones.push(phone.key);
+            let path = self.path.with_file_name(PHONES);
+            let text = json!({PHONES_VERSION: self.phones}).to_string();
+            let saved = path
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&path, text));
             if let Err(e) = saved {
                 self.tell(json!({"type": "note", "text": tr("no_save", &[&e.to_string()])}));
             }
-            self.set_touching(true);
         }
     }
 
@@ -410,7 +408,7 @@ impl App {
 
     pub fn on_frame(&mut self, frame: &Frame) {
         self.last_z = frame.accel[2];
-        if self.touching || self.asking {
+        if self.touching {
             if let Some(w) = &mut self.window {
                 w.frame(frame, 0.0);
             }
@@ -492,7 +490,6 @@ impl App {
             self.set_touching(false);
             self.ask(false);
             self.phone = None;
-            self.refused = false;
         }
         self.state = (state.to_string(), details.to_string());
         if state == "connected" {
@@ -539,11 +536,11 @@ impl App {
                 }
             }
             "toggle" => self.toggle(),
-            "trackpad" => {
-                self.refused = false;
-                self.set_touching(message.get("on").is_some_and(truthy));
+            "trackpad" => self.set_touching(message.get("on").is_some_and(truthy)),
+            "trust" => {
+                let code = message.get("code").and_then(Value::as_str).unwrap_or("");
+                self.answer(message.get("on").is_some_and(truthy), code);
             }
-            "trust" => self.answer(message.get("on").is_some_and(truthy)),
             "action" => {
                 let gesture = message.get("gesture").and_then(Value::as_str);
                 let value = message.get("value").and_then(Value::as_str);

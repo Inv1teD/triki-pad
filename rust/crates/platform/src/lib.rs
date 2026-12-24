@@ -4,6 +4,8 @@ mod single;
 
 #[cfg(target_os = "macos")]
 mod mac;
+#[cfg(target_os = "macos")]
+mod mac_gestures;
 #[cfg(windows)]
 mod win;
 
@@ -15,9 +17,9 @@ use win as os;
 use std::path::PathBuf;
 use triki_core::actions::{KeyBackend, MouseButton, Special};
 use triki_core::keys::Key;
-use triki_core::mouse::MouseBackend;
 #[cfg(target_os = "macos")]
-use triki_core::mouse::ScrollPhase;
+use triki_core::mouse::{Axis, ScrollPhase, SwipePhase};
+use triki_core::mouse::{MouseBackend, System};
 
 pub use os::{
     SystemKeys, SystemMouse, app_icon, input_allowed, installed_apps, launch, natural_scroll,
@@ -96,6 +98,26 @@ impl MouseBackend for SystemMouse {
 
     fn wheel(&mut self, delta: i32, sideways: bool) {
         SystemMouse::wheel(self, delta, sideways);
+    }
+
+    #[cfg(target_os = "macos")]
+    fn follows(&self, axis: Axis) -> bool {
+        mac_gestures::follows(axis)
+    }
+
+    #[cfg(target_os = "macos")]
+    fn swipe(&mut self, axis: Axis, progress: f64, phase: SwipePhase) {
+        mac_gestures::swipe(axis, progress, phase);
+    }
+
+    #[cfg(target_os = "macos")]
+    fn system(&mut self, what: System) {
+        mac_gestures::system(what);
+    }
+
+    #[cfg(windows)]
+    fn system(&mut self, what: System) {
+        SystemMouse::system(self, what);
     }
 
     #[cfg(target_os = "macos")]

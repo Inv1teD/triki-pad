@@ -1,5 +1,5 @@
 use std::sync::{Arc, Mutex};
-use triki_core::mouse::{MouseBackend, ScrollPhase};
+use triki_core::mouse::{Axis, MouseBackend, ScrollPhase, SwipePhase, System};
 use triki_core::trackpad::{Pad, Press, Touch};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -8,6 +8,8 @@ enum Call {
     Button(bool, bool),
     Grab,
     Scroll(i32, i32, ScrollPhase),
+    Swipe(Axis, f64, SwipePhase),
+    System(System),
 }
 
 #[derive(Clone, Default)]
@@ -23,6 +25,16 @@ impl MouseBackend for Fake {
     fn wheel(&mut self, _: i32, _: bool) {}
     fn grab(&mut self) {
         self.0.lock().unwrap().push(Call::Grab);
+    }
+    fn follows(&self, axis: Axis) -> bool {
+        axis != Axis::Pinch
+    }
+    fn swipe(&mut self, axis: Axis, progress: f64, phase: SwipePhase) {
+        let mut log = self.0.lock().unwrap();
+        log.push(Call::Swipe(axis, progress, phase));
+    }
+    fn system(&mut self, what: System) {
+        self.0.lock().unwrap().push(Call::System(what));
     }
     fn scroll(&mut self, dx: i32, dy: i32, phase: ScrollPhase) {
         self.0.lock().unwrap().push(Call::Scroll(dx, dy, phase));
@@ -310,4 +322,108 @@ fn packets_are_read() {
     );
     assert_eq!(read([0x23, 9, 0, 0, 0, 0, 0, 0]), None);
     assert_eq!(Touch::parse(&[0x23, 1]), None);
+}
+
+impl T {
+    fn swipe(&mut self, axis: Axis, mm: f64, end: Option<bool>) -> Vec<Call> {
+        self.log.0.lock().unwrap().clear();
+        for _ in 0..20 {
+            self.wait(STEP);
+            let (t, mm) = (self.ms, mm / 20.0);
+            self.pad.push(Touch::Swipe { t, axis, mm }, self.now);
+        }
+        if let Some(cancelled) = end {
+            let t = self.ms;
+            self.pad.push(Touch::SwipeEnd { t, cancelled }, self.now);
+        }
+        self.wait(60);
+        self.log.0.lock().unwrap().clone()
+    }
+}
+
+#[test]
+fn swipe_follows_the_fingers_and_always_ends_once() {
+    for (axis, mm) in [(Axis::Horizontal, -22.5), (Axis::Vertical, 17.5)] {
+        let log = T::new().swipe(axis, mm, Some(false));
+        assert!(matches!(log[0], Call::Swipe(a, _, SwipePhase::Began) if a == axis));
+        assert!(log.len() > 10, "{log:?}");
+        let Some(Call::Swipe(_, progress, SwipePhase::Ended(speed))) = log.last() else {
+            panic!("{log:?}");
+        };
+        assert!((progress.abs() - 0.5).abs() < 1e-6 && progress * mm > 0.0);
+        assert!((speed - 0.5 * mm.signum() / 0.16).abs() < 0.3, "{speed}");
+        let ends = log.iter().filter(|c| {
+            matches!(
+                c,
+                Call::Swipe(_, _, SwipePhase::Ended(_) | SwipePhase::Cancelled)
+            )
+        });
+        assert_eq!(ends.count(), 1);
+    }
+    let log = T::new().swipe(Axis::Vertical, 20.0, Some(true));
+    assert!(matches!(
+        log.last(),
+        Some(Call::Swipe(_, _, SwipePhase::Cancelled))
+    ));
+}
+
+#[test]
+fn swipe_is_closed_when_the_phone_is_gone() {
+    let mut t = T::new();
+    t.swipe(Axis::Horizontal, 20.0, None);
+    t.pad.release();
+    let ended = |t: &T| {
+        let log = t.log.0.lock().unwrap();
+        log.iter()
+            .filter(|c| matches!(c, Call::Swipe(_, _, SwipePhase::Cancelled)))
+            .count()
+    };
+    assert_eq!(ended(&t), 1);
+    t.pad.release();
+    assert_eq!(ended(&t), 1);
+}
+
+#[test]
+fn pinch_and_edge_act_once() {
+    let mut t = T::new();
+    assert_eq!(t.swipe(Axis::Pinch, 4.0, Some(false)), []);
+    assert_eq!(
+        t.swipe(Axis::Pinch, 30.0, Some(false)),
+        [Call::System(System::ShowDesktop)]
+    );
+    assert_eq!(
+        t.swipe(Axis::Pinch, -30.0, Some(false)),
+        [Call::System(System::Apps)]
+    );
+    t.log.0.lock().unwrap().clear();
+    t.pad.push(Touch::Edge { t: t.ms }, t.now);
+    t.wait(40);
+    assert_eq!(
+        *t.log.0.lock().unwrap(),
+        [Call::System(System::Notifications)]
+    );
+}
+
+#[test]
+fn swipe_packets_are_read() {
+    let read = |kind, a: i16, b: i16| {
+        let mut data = vec![0x23, kind, 7, 0];
+        data.extend(a.to_le_bytes());
+        data.extend(b.to_le_bytes());
+        Touch::parse(&data)
+    };
+    let axis = Axis::Vertical;
+    assert_eq!(
+        read(7, -200, 2),
+        Some(Touch::Swipe {
+            t: 7,
+            axis,
+            mm: -1.0
+        })
+    );
+    assert_eq!(read(7, 200, 4), None);
+    let cancelled = true;
+    assert_eq!(read(8, 1, 2), Some(Touch::SwipeEnd { t: 7, cancelled }));
+    assert_eq!(read(9, 1, 0), Some(Touch::Edge { t: 7 }));
+    assert_eq!(read(9, 2, 0), None);
 }
