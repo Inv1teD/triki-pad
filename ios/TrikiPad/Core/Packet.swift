@@ -35,23 +35,21 @@ enum Packet {
 }
 
 enum Command: Equatable {
-    case start, stop, enterTrackpad, leaveTrackpad, showCode, hideCode
-    case challenge([UInt8])
+    case start, stop, enterTrackpad, leaveTrackpad, approved, notApproved
 
     init?(_ bytes: some Sequence<UInt8>) {
-        let data = Array(bytes.prefix(Auth.challengeSize + 2))
-        if data.count == Auth.challengeSize + 1, data[0] == 0x22 {
-            self = .challenge(Array(data.dropFirst()))
-            return
-        }
-        switch Array(data.prefix(2)) {
+        switch Array(bytes.prefix(2)) {
         case [0x20, 0x10]: self = .start
         case [0x20, 0x00]: self = .stop
         case [0x21, 0x01]: self = .enterTrackpad
         case [0x21, 0x00]: self = .leaveTrackpad
-        case [0x25, 0x01]: self = .showCode
-        case [0x25, 0x00]: self = .hideCode
+        case [0x26, 0x01]: self = .approved
+        case [0x26, 0x00]: self = .notApproved
         default: return nil
         }
     }
+
+    static let answerHeader: UInt8 = 0x27
+
+    static func userAnswer(approved: Bool) -> [UInt8] { [answerHeader, approved ? 1 : 0] }
 }

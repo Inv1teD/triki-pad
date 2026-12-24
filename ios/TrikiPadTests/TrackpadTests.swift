@@ -59,12 +59,16 @@ struct PointerTests {
         #expect(script.kinds.isEmpty)
     }
 
-    @Test func holdingStartsSendingSmallMoves() {
+    @Test func restingFingerDoesNotCreepThenMovesFromThere() {
         var script = Script()
         script.down(1, 0, at: 0)
         script.tick(0.18)
-        script.move((1, 0.25), at: 0.2)
-        script.up(1, 0.25, at: 0.3)
+        script.move((1, 0.5), at: 0.2)
+        script.move((1, 1), at: 0.25)
+        script.move((1, 1.25), at: 0.3)
+        script.move((1, 1.5), at: 0.31)
+        script.tick(0.45)
+        script.up(1, 1.5, at: 0.6)
         #expect(script.kinds == [move(0.25)])
     }
 
@@ -123,6 +127,75 @@ struct PointerTests {
         script.down(1, 0, at: 0)
         script.down(2, 9, at: 0.01)
         #expect(script.events.map(\.kind) == [.touch, .touch])
+    }
+}
+
+struct HoldTests {
+    private let press: Kind = .button(.left, .drag)
+    private let release: Kind = .button(.left, .up)
+
+    @Test func holdingWithoutMovementPresses() {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.move((1, 0.5), at: 0.1)
+        script.tick(0.18)
+        #expect(script.recognizer.deadline == 0.45)
+        script.tick(0.45)
+        script.up(1, 0.5, at: 2)
+        #expect(script.kinds == [press, release])
+        #expect(script.events.map(\.time) == [0, 0.45, 2])
+    }
+
+    @Test func holdThenDrag() {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.tick(1)
+        script.move((1, 0.25), at: 1.1)
+        script.move((1, 3.25), at: 1.2)
+        script.up(1, 3.25, at: 1.3)
+        #expect(script.kinds == [press, move(0.25), move(3), release])
+    }
+
+    @Test(arguments: [0.1, 0.3])
+    func slowStartIsNotAHold(movedAt: Double) {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.move((1, 1.2), at: movedAt)
+        script.move((1, 0), at: movedAt + 0.01)
+        script.tick(1)
+        script.up(1, 0, at: 1.1)
+        #expect(!script.kinds.contains(press))
+    }
+
+    @Test(arguments: [0.1, 0.3])
+    func secondFingerBeforeTheDeadlineCancels(at time: Double) {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.down(2, 10, at: time)
+        script.tick(1)
+        script.up(1, 0, at: 1.1)
+        script.up(2, 10, at: 1.2)
+        #expect(!script.kinds.contains(press))
+    }
+
+    @Test func secondFingerDoesNotReleaseAHold() {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.tick(0.45)
+        script.down(2, 10, at: 1)
+        script.up(2, 10, at: 1.1)
+        #expect(script.kinds == [press])
+        script.up(1, 0, at: 1.2)
+        #expect(script.kinds == [press, release])
+    }
+
+    @Test func abortReleasesAHold() {
+        var script = Script()
+        script.down(1, 0, at: 0)
+        script.tick(0.45)
+        script.events += script.recognizer.abort(time: 0.6)
+        script.up(1, 0, at: 0.7)
+        #expect(script.kinds == [press, release])
     }
 }
 
@@ -187,15 +260,18 @@ struct TwoFingerTests {
         #expect(script.kinds == [scroll(1), .scrollEnd(cancelled: true)])
     }
 
-    @Test func thirdFingerReleasesADrag() {
+    @Test func moreFingersDoNotInterruptAHeldButton() {
         var script = Script()
         script.down(1, 0, at: 0)
-        script.up(1, 0, at: 0.05)
-        script.down(2, 0, at: 0.1)
-        script.tick(0.1 + 0.18)
-        script.down(3, 10, at: 0.4)
-        script.down(4, 20, at: 0.41)
-        #expect(script.kinds == leftClick + [.button(.left, .drag), .button(.left, .up)])
+        script.tick(0.45)
+        script.down(2, 10, at: 0.5)
+        script.down(3, 20, at: 0.51)
+        script.down(4, 30, at: 0.52)
+        script.move((1, 3), (2, 13), (3, 23), (4, 33), at: 0.6)
+        script.move((1, 5), (2, 15), (3, 25), (4, 35), at: 0.7)
+        #expect(script.kinds == [.button(.left, .drag), move(2)])
+        script.up(1, 5, at: 0.8)
+        #expect(script.kinds.last == .button(.left, .up))
     }
 
     @Test func nextGestureWorksAfterAllFingersLift() {

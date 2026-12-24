@@ -2,12 +2,19 @@ import SwiftUI
 
 struct TrackpadScreen: View {
     let model: PadModel
+    @State private var help: Bool
+
+    init(model: PadModel) {
+        self.model = model
+        _help = State(initialValue: model.demo == "trackpad-help")
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 StatusLine(status: model.status)
                 Spacer()
+                CapsuleButton(title: "Gestures", icon: "questionmark") { help.toggle() }
                 CapsuleButton(title: "Rotate", icon: "rotate.left", action: model.rotateByHand)
                 CapsuleButton(title: "Done", action: model.leaveTrackpad)
             }
@@ -27,7 +34,53 @@ struct TrackpadScreen: View {
                             .allowsHitTesting(false)
                     }
                 }
+                .overlay {
+                    if help { GestureList { help = false } }
+                }
         }
+    }
+}
+
+private struct GestureList: View {
+    let close: () -> Void
+
+    private static let rows: [(LocalizedStringKey, LocalizedStringKey)] = [
+        ("Slide one finger", "Move the pointer"),
+        ("Tap", "Click"),
+        ("Tap with two fingers", "Right-click"),
+        ("Hold one finger still", "Press and drag"),
+        ("Slide two fingers", "Scroll"),
+        ("Three fingers up", "Mission Control"),
+        ("Three fingers down", "App windows"),
+        ("Three fingers left or right", "Switch desktops"),
+        ("Pinch with three fingers", "Apps"),
+        ("Spread three fingers", "Show desktop"),
+        ("Two fingers from the right edge", "Notification Center"),
+    ]
+
+    var body: some View {
+        ScrollView {
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 14) {
+                ForEach(Self.rows.indices, id: \.self) { index in
+                    GridRow {
+                        Text(Self.rows[index].0).foregroundStyle(Theme.dim)
+                        Text(Self.rows[index].1).foregroundStyle(Theme.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .font(.subheadline)
+            .padding(24)
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+            .onTapGesture(perform: close)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Theme.panel)
+        .onTapGesture(perform: close)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, close)
+        .accessibilityAction(named: Text("Close"), close)
     }
 }
 
@@ -72,6 +125,16 @@ final class TrackpadUIView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError()
+    }
+
+    // Three-finger undo and copy gestures would swallow swipes; UIKit asks the first responder.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { becomeFirstResponder() }
     }
 
     override func accessibilityPerformEscape() -> Bool {
@@ -134,7 +197,8 @@ final class TrackpadUIView: UIView {
         let point = touch.preciseLocation(in: self)
         let scale = Self.millimetresPerPoint
         return Recognizer.Sample(
-            id: id, point: SIMD2(point.x, point.y) * scale, radius: touch.majorRadius * scale)
+            id: id, point: SIMD2(point.x, point.y) * scale, radius: touch.majorRadius * scale,
+            fromRightEdge: (bounds.width - point.x) * scale)
     }
 
     private func lift(_ touch: UITouch) -> Int? {

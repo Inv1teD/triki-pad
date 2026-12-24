@@ -2,23 +2,20 @@ import CryptoKit
 import Foundation
 import Security
 
+private func item(_ service: String, account: String) -> [CFString: Any] {
+    [
+        kSecClass: kSecClassGenericPassword,
+        kSecAttrService: service,
+        kSecAttrAccount: account,
+        kSecAttrSynchronizable: false,
+    ]
+}
+
 struct Identity {
-    private let key: Curve25519.Signing.PrivateKey
-
-    var publicKey: [UInt8] { Array(key.publicKey.rawRepresentation) }
-
-    func reply(to challenge: [UInt8]) -> [UInt8]? {
-        guard let signature = try? key.signature(for: Auth.message(challenge: challenge)) else { return nil }
-        return Auth.reply(publicKey: publicKey, signature: Array(signature))
-    }
+    let key: Curve25519.Signing.PrivateKey
 
     static func load(service: String = "app.trikipad.phone.identity") -> Identity {
-        var query: [CFString: Any] = [
-            kSecClass: kSecClassGenericPassword,
-            kSecAttrService: service,
-            kSecAttrAccount: "signing-key",
-            kSecAttrSynchronizable: false,
-        ]
+        var query = item(service, account: "signing-key")
         var found: CFTypeRef?
         let status = SecItemCopyMatching(query.merging([kSecReturnData: true]) { $1 } as CFDictionary, &found)
         if status == errSecSuccess, let data = found as? Data,
@@ -34,5 +31,36 @@ struct Identity {
             SecItemAdd(query as CFDictionary, nil)
         }
         return Identity(key: key)
+    }
+}
+
+struct TrustStore {
+    var service = "app.trikipad.phone.computers"
+    private var remembered: Set<[UInt8]> = []
+
+    init(service: String = "app.trikipad.phone.computers") {
+        self.service = service
+    }
+
+    func contains(_ computer: [UInt8]) -> Bool {
+        remembered.contains(computer)
+            || SecItemCopyMatching(query(computer) as CFDictionary, nil) == errSecSuccess
+    }
+
+    mutating func add(_ computer: [UInt8]) {
+        remembered.insert(computer)
+        var query = query(computer)
+        query[kSecValueData] = Data(computer)
+        query[kSecAttrAccessible] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(query as CFDictionary, nil)
+    }
+
+    mutating func remove(_ computer: [UInt8]) {
+        remembered.remove(computer)
+        SecItemDelete(query(computer) as CFDictionary)
+    }
+
+    private func query(_ computer: [UInt8]) -> [CFString: Any] {
+        item(service, account: Data(computer).base64EncodedString())
     }
 }

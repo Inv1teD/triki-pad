@@ -2,7 +2,7 @@ import CoreBluetooth
 import UIKit
 
 enum LinkStatus: Equatable {
-    case starting, unsupported, noPermission, bluetoothOff, waiting, connected
+    case starting, unsupported, noPermission, bluetoothOff, waiting, connected, outdated, bluetoothError
 }
 
 enum TrackpadSignal {
@@ -18,19 +18,24 @@ final class Link: NSObject {
 
     var onStatus: (LinkStatus) -> Void = { _ in }
     var onTrackpad: (TrackpadSignal) -> Void = { _ in }
-    var onTrackpadSupport: (Bool) -> Void = { _ in }
-    var onPairingCode: (String?) -> Void = { _ in }
+    var onStreaming: (Bool) -> Void = { _ in }
+    var onPairing: (Pairing?) -> Void = { _ in }
 
     private var manager: CBPeripheralManager?
     private var tx: CBMutableCharacteristic?
-    private var central: CBCentral? { didSet { reportSupport() } }
-    private var started = false { didSet { reportSupport() } }
-    /// The desktop announces trackpad support by sending any `21 xx` in this connection.
-    private var trackpadKnown = false { didSet { reportSupport() } }
+    private var central: CBCentral? { didSet { onStreaming(isStreaming) } }
+    private var started = false { didSet { onStreaming(isStreaming) } }
     private var active = false
     private var published = false
     private var queue = PacketQueue()
-    private var challenge: [UInt8]?
+    /// Bytes already final (handshake messages and sealed frames), resent unchanged until accepted.
+    private var ready: [[UInt8]] = []
+    private var session: Session?
+    private var computer: [UInt8] = []
+    private var approval: Approval? { didSet { if approval?.card != oldValue?.card { onPairing(approval?.card) } } }
+    private var trust = TrustStore()
+    private var seat = Seat<UUID>()
+    private var watchdog: Task<Void, Never>?
     private lazy var identity = Identity.load()
 
     var isStreaming: Bool { active && started && central != nil }
@@ -61,40 +66,142 @@ final class Link: NSObject {
         pump()
     }
 
-    private func reportSupport() {
-        onTrackpadSupport(trackpadKnown && isStreaming)
+    private var now: Double { ProcessInfo.processInfo.systemUptime }
+
+    func confirmPairing(_ code: String) {
+        guard approval?.confirm(code, at: now) == true else { return }
+        trust.add(computer)
+        queue.append(Command.userAnswer(approved: true))
+        pump()
     }
 
-    private func answer(_ challenge: [UInt8]) {
-        self.challenge = challenge
-        guard let central, central.maximumUpdateValueLength >= Auth.replySize,
-              let reply = identity.reply(to: challenge)
-        else { return }
-        queue.append(reply)
+    func cancelPairing(_ code: String) {
+        guard approval?.cancel(code) == true else { return }
+        trust.remove(computer)
+        started = false
+        queue.clear()
+        if let frame = session?.seal(Command.userAnswer(approved: false)) { ready.append(frame) }
+        session?.end()
         pump()
+        release()
+    }
+
+    private func release() {
+        seat.release()
+        if let manager, manager.state == .poweredOn { advertise(manager) }
+    }
+
+    private func watch() {
+        watchdog?.cancel()
+        guard let deadline = seat.deadline else { return }
+        let delay = max(deadline - now, 0)
+        watchdog = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled, let self else { return }
+            guard self.seat.expire(at: self.now) else { return self.watch() }
+            self.endSession()
+            self.central = nil
+            self.onStatus(.waiting)
+            self.release()
+        }
+    }
+
+    private func receive(_ message: [UInt8]) {
+        switch session?.receive(message) {
+        case let .send(reply):
+            guard let central, central.maximumUpdateValueLength >= Session.minimumUpdateLength else {
+                session?.end()
+                onStatus(.bluetoothError)
+                release()
+                return
+            }
+            if reply.first == Session.commitHeader {
+                seat.startHandshake(at: now)
+                watch()
+            }
+            ready.append(reply)
+            pump()
+        case let .established(computer, code):
+            seat.finishHandshake()
+            self.computer = computer
+            approval = Approval(code: code, trusted: trust.contains(computer), at: now)
+            if approval?.trusted == true {
+                queue.append(Command.userAnswer(approved: true))
+                pump()
+            }
+        case let .payload(payload):
+            if let command = Command(payload) { obey(command) }
+        case .outdated:
+            onStatus(.outdated)
+            release()
+        case .failed:
+            endStreaming()
+            onStatus(.waiting)
+            release()
+        case nil:
+            break
+        }
+    }
+
+    private func obey(_ command: Command) {
+        switch command {
+        case .start:
+            guard approval?.trusted == true else { return }
+            approval?.computerSays(approved: true, at: now)
+            onTrackpad(.reset)
+            started = true
+        case .stop:
+            started = false
+            queue.clear()
+            onTrackpad(.reset)
+        case .enterTrackpad:
+            if isStreaming { onTrackpad(.enter) }
+        case .leaveTrackpad:
+            onTrackpad(.leave)
+        case .approved:
+            approval?.computerSays(approved: true, at: now)
+        case .notApproved:
+            started = false
+            onTrackpad(.reset)
+            approval?.computerSays(approved: false, at: now)
+        }
     }
 
     private func pump() {
         guard let manager, let tx, let central, active else { return }
-        while !queue.isEmpty {
-            let batch = queue.batch(maxLength: central.maximumUpdateValueLength)
-            guard !batch.bytes.isEmpty,
-                  manager.updateValue(Data(batch.bytes), for: tx, onSubscribedCentrals: [central])
+        while true {
+            if ready.isEmpty {
+                let batch = queue.batch(maxLength: central.maximumUpdateValueLength - Session.frameOverhead)
+                guard !batch.bytes.isEmpty, let frame = session?.seal(batch.bytes) else { return }
+                queue.remove(batch)
+                ready.append(frame)
+            }
+            guard let next = ready.first,
+                  manager.updateValue(Data(next), for: tx, onSubscribedCentrals: [central])
             else { return }
-            queue.remove(batch)
+            ready.removeFirst()
         }
+    }
+
+    private func endStreaming() {
+        started = false
+        queue.clear()
+        ready.removeAll()
+        approval = nil
+        onTrackpad(.reset)
+    }
+
+    private func endSession() {
+        session = nil
+        endStreaming()
     }
 
     private func forget() {
         central = nil
-        started = false
         published = false
         tx = nil
-        trackpadKnown = false
-        challenge = nil
-        queue.clear()
-        onTrackpad(.reset)
-        onPairingCode(nil)
+        seat.clear()
+        endSession()
     }
 
     private func publish(_ manager: CBPeripheralManager) {
@@ -113,7 +220,7 @@ final class Link: NSObject {
     }
 
     private func advertise(_ manager: CBPeripheralManager) {
-        guard active, published, central == nil, !manager.isAdvertising else { return }
+        guard active, published, seat.isOpen, !manager.isAdvertising else { return }
         manager.startAdvertising([
             CBAdvertisementDataServiceUUIDsKey: [Self.serviceID],
             CBAdvertisementDataLocalNameKey: "Triki",
@@ -160,10 +267,12 @@ extension Link: @preconcurrency CBPeripheralManagerDelegate {
         _ peripheral: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic
     ) {
         guard active, characteristic.uuid == Self.txID else { return }
+        guard seat.admits(central.identifier, at: now) else { return }
+        endSession()
         self.central = central
-        queue.clear()
-        onTrackpad(.reset)
-        onPairingCode(nil)
+        session = Session(identity: identity.key)
+        seat.subscribe(central.identifier, at: now)
+        watch()
         peripheral.setDesiredConnectionLatency(.low, for: central)
         peripheral.stopAdvertising()
         onStatus(.connected)
@@ -174,44 +283,16 @@ extension Link: @preconcurrency CBPeripheralManagerDelegate {
     ) {
         guard characteristic.uuid == Self.txID, central.identifier == self.central?.identifier else { return }
         self.central = nil
-        started = false
-        trackpadKnown = false
-        challenge = nil
-        queue.clear()
-        onTrackpad(.reset)
-        onPairingCode(nil)
+        seat.clear()
+        endSession()
         onStatus(.waiting)
         advertise(peripheral)
     }
 
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
-        for request in requests where request.characteristic.uuid == Self.rxID {
-            switch request.value.flatMap(Command.init) {
-            case .start:
-                started = true
-                onTrackpad(.reset)
-                onPairingCode(nil)
-            case .stop:
-                started = false
-                queue.clear()
-                onTrackpad(.reset)
-                onPairingCode(nil)
-            case .enterTrackpad:
-                trackpadKnown = true
-                onPairingCode(nil)
-                if isStreaming { onTrackpad(.enter) }
-            case .leaveTrackpad:
-                trackpadKnown = true
-                onTrackpad(.leave)
-            case let .challenge(bytes):
-                answer(bytes)
-            case .showCode:
-                if let challenge { onPairingCode(Auth.code(publicKey: identity.publicKey, challenge: challenge)) }
-            case .hideCode:
-                onPairingCode(nil)
-            case nil:
-                break
-            }
+        for request in requests
+        where request.characteristic.uuid == Self.rxID && request.central.identifier == central?.identifier {
+            if let value = request.value { receive(Array(value)) }
         }
         // One response answers the whole batch of requests.
         if let first = requests.first { peripheral.respond(to: first, withResult: .success) }

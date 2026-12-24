@@ -29,6 +29,14 @@ struct PacketQueue {
     func batch(maxLength: Int) -> Batch {
         var batch = Batch()
         for packet in touches {
+            // An answer about approval travels alone in its frame.
+            if packet.first == Command.answerHeader {
+                if batch.bytes.isEmpty, packet.count <= maxLength {
+                    batch.bytes = packet
+                    batch.touches = 1
+                }
+                return batch
+            }
             guard batch.bytes.count + packet.count <= maxLength else { return batch }
             batch.bytes += packet
             batch.touches += 1

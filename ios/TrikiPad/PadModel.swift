@@ -18,7 +18,7 @@ final class PadModel {
     private(set) var flipped = false
     private(set) var trackpadSupported = false
     private(set) var trackpadHint = false
-    private(set) var pairingCode: String?
+    private(set) var pairing: Pairing?
 
     @ObservationIgnored private let link = Link()
     @ObservationIgnored private let motion = Motion()
@@ -57,17 +57,17 @@ final class PadModel {
             case .reset: self.exitTrackpad(send: false)
             }
         }
-        link.onPairingCode = { [weak self] code in
-            guard let self, self.demo == nil, self.pairingCode != code else { return }
-            if code != nil {
+        link.onPairing = { [weak self] pairing in
+            guard let self, self.demo == nil else { return }
+            if pairing != nil {
                 self.release()
                 self.touch { $0.abort(time: ProcessInfo.processInfo.systemUptime) }
             }
-            self.pairingCode = code
+            self.pairing = pairing
         }
-        link.onTrackpadSupport = { [weak self] supported in
-            guard let self, self.demo == nil, self.trackpadSupported != supported else { return }
-            self.trackpadSupported = supported
+        link.onStreaming = { [weak self] streaming in
+            guard let self, self.demo == nil, self.trackpadSupported != streaming else { return }
+            self.trackpadSupported = streaming
         }
         #if DEBUG
         applyDemo()
@@ -120,6 +120,14 @@ final class PadModel {
         exitTrackpad(send: false)
     }
 
+    func confirmPairing(_ code: String) {
+        link.confirmPairing(code)
+    }
+
+    func cancelPairing(_ code: String) {
+        link.cancelPairing(code)
+    }
+
     func rotateByHand() {
         turn.rotateByHand()
         showTurn()
@@ -160,8 +168,12 @@ final class PadModel {
         case .button(_, .down):
             clickHaptic.impactOccurred()
             clickHaptic.prepare()
+            dragHaptic.prepare()
         case .button(_, .drag):
             dragHaptic.impactOccurred()
+        case .swipe(_, _, starts: true), .edgeSwipe:
+            clickHaptic.impactOccurred()
+            clickHaptic.prepare()
         default:
             break
         }
@@ -224,7 +236,13 @@ final class PadModel {
     #if DEBUG
     private func applyDemo() {
         guard let demo else { return }
-        status = demo == "waiting" ? .waiting : demo == "denied" ? .noPermission : .connected
+        status = switch demo {
+        case "waiting": .waiting
+        case "denied": .noPermission
+        case "outdated": .outdated
+        case "bluetooth-error": .bluetoothError
+        default: .connected
+        }
         trackpadSupported = status == .connected
         if demo.hasPrefix("trackpad") {
             trackpad = true
@@ -236,8 +254,9 @@ final class PadModel {
                 Orientation.show(quarter: quarter)
             }
         }
-        if demo == "code" {
-            pairingCode = "540 581"
+        if demo == "code" || demo == "code-wait" {
+            trackpadSupported = false
+            pairing = demo == "code" ? .ask(code: "540 581") : .waiting(code: "540 581")
         }
         if demo == "pressed" {
             pressed = true

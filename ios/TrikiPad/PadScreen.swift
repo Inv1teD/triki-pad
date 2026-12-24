@@ -14,8 +14,10 @@ struct PadScreen: View {
             } else {
                 CapScreen(model: model).transition(.opacity)
             }
-            if let code = model.pairingCode {
-                PairingCard(code: code)
+            if let pairing = model.pairing {
+                PairingCard(pairing: pairing, confirm: model.confirmPairing, cancel: model.cancelPairing)
+                    // A new code is a new card: a press begun on the old one is dropped.
+                    .id(pairing.code)
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: model.trackpad)
@@ -108,6 +110,8 @@ struct StatusLine: View {
         case .bluetoothOff: "Bluetooth is off"
         case .waiting: "Waiting for the computer"
         case .connected: "Connected"
+        case .outdated: "Update Triki Pad on the computer"
+        case .bluetoothError: "Bluetooth error"
         }
     }
 
@@ -115,7 +119,7 @@ struct StatusLine: View {
         switch status {
         case .connected: Theme.led
         case .waiting, .starting: Theme.dim
-        case .unsupported, .noPermission, .bluetoothOff: Theme.amber
+        case .unsupported, .noPermission, .bluetoothOff, .outdated, .bluetoothError: Theme.amber
         }
     }
 }

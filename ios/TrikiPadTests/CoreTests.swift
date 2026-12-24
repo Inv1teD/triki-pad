@@ -33,6 +33,10 @@ struct PacketTests {
         #expect(Command([0x20, 0x00]) == .stop)
         #expect(Command([0x20]) == nil)
         #expect(Command([0x21, 0x10]) == nil)
+        #expect(Command([0x26, 0x01]) == .approved)
+        #expect(Command([0x26, 0x00]) == .notApproved)
+        #expect(Command.userAnswer(approved: true) == [0x27, 1])
+        #expect(Command.userAnswer(approved: false) == [0x27, 0])
     }
 }
 
