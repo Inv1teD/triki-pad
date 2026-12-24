@@ -466,7 +466,7 @@ type Setup = Pin<Box<dyn Future<Output = Result<Adapter, String>>>>;
 struct Ble {
     adapter: Option<Adapter>,
     setup: Option<Setup>,
-    found: Option<Peripheral>,
+    found: Option<(Peripheral, bool)>,
     avoided: Vec<PeripheralId>,
 }
 
@@ -579,7 +579,7 @@ impl Connector for Ble {
                     continue;
                 }
                 if let Some(name) = properties.local_name.filter(|n| starts_with_triki(n)) {
-                    self.found = Some(peripheral);
+                    self.found = Some((peripheral, false));
                     result = Some(name);
                     break 'scan;
                 }
@@ -591,7 +591,7 @@ impl Connector for Ble {
             )
             .await;
             if let Ok(id) = phone {
-                self.found = Some(adapter.peripheral(&id).await.map_err(text)?);
+                self.found = Some((adapter.peripheral(&id).await.map_err(text)?, true));
                 result = Some(PHONE.to_string());
                 break;
             }
@@ -602,7 +602,8 @@ impl Connector for Ble {
 
     async fn open(&mut self, _name: &str) -> Result<(BleGatt, BoxedEvents), String> {
         let adapter = self.adapter().await?;
-        let peripheral = self.found.take().ok_or_else(|| "device lost".to_string())?;
+        let (peripheral, advertised) =
+            self.found.take().ok_or_else(|| "device lost".to_string())?;
         let id = peripheral.id();
         let disconnected = adapter.events().await.map_err(text)?;
         timeout(CONNECT, peripheral.connect())
@@ -618,7 +619,12 @@ impl Connector for Ble {
         let tx = find(TX).ok_or_else(|| "No data characteristic".to_string())?;
         let rx = find(RX).ok_or_else(|| "No command characteristic".to_string())?;
         let phone_battery = find(PHONE_BATTERY);
-        let phone = phone_battery.is_some();
+        let phone = advertised
+            || phone_battery.is_some()
+            || peripheral
+                .services()
+                .iter()
+                .any(|s| s.uuid == PHONE_SERVICE);
         let battery = phone_battery
             .or_else(|| find(BATTERY))
             .filter(|c| c.properties.contains(CharPropFlags::READ));
