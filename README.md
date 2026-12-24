@@ -20,7 +20,7 @@
 Click it, twist it, flip it over or give it a shake, and it presses a key, changes the volume,
 skips a track or opens a program or game.
 
-It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
+It talks to the cap directly over Bluetooth LE. No account, no cloud.
 
 <p align="center">
   <img src="docs/window.png" alt="Triki Pad window: a live 3D cap in the middle, gesture slots around it" width="100%">
@@ -32,6 +32,7 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 - [Gestures](#gestures)
 - [Getting started](#getting-started)
 - [Using it](#using-it)
+- [iPhone instead of a cap](#iphone-instead-of-a-cap)
 - [Troubleshooting](#troubleshooting)
 - [Languages](#languages)
 - [Two versions: Rust and Python](#two-versions-rust-and-python)
@@ -53,6 +54,8 @@ It talks to the cap directly over Bluetooth LE. No phone, no account, no cloud.
 - **Push to talk.** "While the button is held" keeps a key down for as long as you press the cap.
 - **A live 3D cap.** The model in the window turns, tilts, flips and clicks along with the real
   one, and the ring around it shows where the next turn step will fire.
+- **No cap at hand? Use an iPhone.** The companion app stands in for the cap, and its screen doubles
+  as a trackpad for the computer.
 - **Lives in the tray.** Closing the window frees its memory; only the small part that listens
   to the cap stays running. The tray icon fills up with the battery level.
 - **Ukrainian and English**, and adding another language is adding one file.
@@ -159,10 +162,39 @@ Other handy switches: **Flip** if the model is shown upside down, **Left ⇄ rig
 goes the wrong way. Settings live in `%APPDATA%\TrikiPad\config.json`, the same file for both
 versions, so switching between them keeps everything.
 
+## iPhone instead of a cap
+
+<p align="center">
+  <img src="docs/iphone.png" alt="An orange phone in place of the cap in the Triki Pad window" width="70%">
+</p>
+
+The app in [`ios/`](ios/README.md) makes an iPhone speak the cap's Bluetooth protocol. The whole screen is the
+button; turning, flipping, shaking and tapping work as on the cap, and the window shows a phone instead of the
+cap. It works while the app is open on the phone. It isn't in the App Store: you build it with Xcode, see
+[ios/README.md](ios/README.md).
+
+**Trackpad.** Double tap the phone, or press **Trackpad** on it, and the screen moves the pointer:
+
+| On the phone | On the computer |
+|---|---|
+| One finger | Move the pointer |
+| Tap / double tap | Click / double click |
+| Tap with two fingers | Right click |
+| Slide two fingers | Scroll, with inertia |
+| Tap, then touch again and slide | Drag |
+| **Done** | Back to gestures |
+
+It follows the phone when you turn it sideways, even flat on the table. The first time, the computer shows a
+six-digit code: allow the phone only if it shows the same one. The approval is remembered in `phones.json`
+next to the settings. Pointer speed is under the phone in the window.
+
+On the phone the double tap always means the trackpad; the action in that slot stays for the cap.
+
 ## Troubleshooting
 
 | Problem | Try this |
 |---|---|
+| The iPhone is not found | Keep Triki Pad open on the phone and allow it Bluetooth. |
 | It never connects | Close Żappka on your phone, press the cap's button, bring it closer. Don't pair it in Windows Bluetooth settings; Triki Pad finds it itself. |
 | Slots flash white, nothing happens | Turn on **Control**. |
 | The gesture doesn't switch profiles | Add a second profile and turn on **Control**. If the slot says it's blocked, clear "While the button is held" in that profile. |
@@ -202,6 +234,7 @@ same thing and read the same settings file.
 ```
 assets/   translations (lang/*.json) and the icon, shared by both versions
 docs/     FAQ, banner and screenshots
+ios/      the iPhone app that stands in for a cap
 rust/     the Rust version: crates, packaging for Windows and macOS
 python/   the Python version: start.bat, src, tests
 ```
